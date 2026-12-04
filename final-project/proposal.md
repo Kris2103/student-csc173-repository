@@ -1,7 +1,7 @@
 # CSC173 Deep Computer Vision Project Proposal
 
-**Student:** Kristelle Marie M. Ybanez, 2022-1242
-**Date:** December 4, 2026
+**Student:** Kristelle Marie M. Ybanez, 2022-1242  
+**Date:** December 04, 2026
 
 ## 1. Project Title
 
