@@ -1,5 +1,7 @@
 # Ask, Verify, Teach: Deep RL
-Pair number: ·  Partner 1: (name, student ID, AI tool) ·  Partner 2: (Kristelle Marie M. Ybanez, 2022-1242, ChatGPT)
+Pair number:  
+Partner 1: Elia Fel P. Bado, 2022-0427, Gemini   
+Partner 2: Kristelle Marie M. Ybanez, 2022-1242, ChatGPT
 
 ## Warm-up (each partner, before comparing)
 **Elia:** <br>
