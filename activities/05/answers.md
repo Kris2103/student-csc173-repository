@@ -2,9 +2,19 @@
 Pair number: ·  Partner 1: (name, student ID, AI tool) ·  Partner 2: (Kristelle Marie M. Ybanez, 2022-1242, ChatGPT)
 
 ## Warm-up (each partner, before comparing)
-Elia: W1 … W2 … W3 …
+**Elia:** <br>
 
-Kristelle:
+W1. In supervised learning someone gives you the right answer. What does a reinforcement learning agent get instead?
+Answer: Instead of being told the right answer, a reinforcement learning agent gets a reward (a score or penalty) from the environment after each action, which it uses to learn through trial and error.
+
+W2. An agent can get +2 now or +10 nine steps later. Guess the discount factor γ at which it stops waiting for the +10: γ ≈ ____
+Answer: The agent stops waiting for the +10 when the discount factor $ γ is about 0.836.  
+
+W3. In a 3×3 grid where every move has a 10% chance to slip, would you rather walk next to a cliff or take a longer path through the middle? Why?
+Answer: I would rather take the longer path through the middle because a single unlucky slip next to the cliff could cause a huge penalty and end the episode.
+
+
+**Kristelle:**
 
 **W1.** In supervised learning someone gives you the right answer. What does a reinforcement learning agent get instead?
 > Instead of getting the right answer, the agent just gets a reward (points or a penalty) after trying an action, so it has to figure out what works by trial and error.
@@ -15,11 +25,38 @@ Kristelle:
 **W3.** In a 3×3 grid where every move has a 10% chance to slip, would you rather walk next to a cliff or take a longer path through the middle? Why?
 > I’d take the longer path through the middle. Walking next to the cliff is shorter, but with a 10% chance to slip on each move, one unlucky slip off the edge loses way too many points. Taking a few extra safe steps is worth it.
 
+
+
+
 ## Station A (Elia)
-Explore: A1 … A2 … A3 …
-Verify: (each checkable AI answer, ✅/❌ and why)
-Summary (3 bullets):
-Quiz question for Partner 2 (answer at the bottom of this file):
+**Explore:** <br>
+A1. Slide 5: press Keep learning (speed fast). At which episode did the robot first reach the trophy? After how many episodes did it reach the trophy in 10 of the last 10? How many steps does its final route take?
+Answer: It reached the trophy only 1 time at episode 10 in 42 steps.
+
+A2. Slide 6: step through the whole loop until the episode ends. Copy the trajectory (S₀, A₀, R₁, S₁, …) and the total reward.
+Answer: S₀, A₀, R₁, S₁, A₁, R₂, S₂, A₂, R₃, S₃, A₃, R₄, S₄, A₄, R₅, S₅. Total reward is 16.
+
+A3. Slide 8: find the γ where the agent switches from Feast later to Snack now. Record G(snack) and G(feast) at γ = 0.8 and γ = 0.9.
+Answer: Switch point γ = 0.836 (where 2 = 10 * γ^9). At γ = 0.8, G(snack) = 2, G(feast) = 1.34 (prefers snack now). At γ = 0.9, G(snack) = 2.00, G(feast) = 3.87 (prefers Feast later).
+
+**Verify:**
+- Prompt 1 (Markov property & γ analogy): ✅ — Matches Slide 7's definition of the Markov property, and the money-now-vs-later analogy matches Slide 8 (low γ = short-sighted "Snack now", high γ = far-sighted "Feast later").
+- Prompt 2 (G₀ calculation): ✅ — Term-by-term math checks out: 0 + 0.9 + 4.05 + 0 + 6.561 = 11.511, matching the return formula on Slide 7.
+- Prompt 3 (Why Rₜ₊₁ instead of Rₜ): ✅ — Matches the trajectory order on Slide 6 (S₀, A₀, R₁, S₁...), showing the reward arrives after the action at the next time step.
+- Slide 5 check: ✅ — The robot's trial-and-error learning on Slide 5 matches what RL describes: it fails early on, then gradually finds the 16-step optimal path through rewards.
+
+**Summary (3 bullets):**
+- Reinforcement Learning is a loop where an agent takes actions in an environment and learns by trial and error using only rewards as feedback.
+- An MDP assumes the Markov property, meaning the next state depends only on the current state and action, not on past history.
+- The agent tries to maximize total future reward (Return Gₜ), where the discount factor γ controls whether it is short-sighted (prefers immediate rewards) or far-sighted (waits for bigger future rewards).
+
+**Quiz question for Kristelle (answer at the bottom of this file):**
+1. According to the Markov Property (Slide 7), what are the only two things that determine the future state of a system?
+2. If an agent's discount factor γ is close to 0 (Slide 7), is the agent "short-sighted" or "far-sighted," and what kind of reward does it focus on?
+3. On Slide 8, if γ  = 0.8, does the agent choose Snack now (+2) or Feast later (+10 in 9 steps)? At roughly what γ value does it switch its preference?
+
+
+
 
 ## Station B (Kristelle)
 Explore:
@@ -72,8 +109,35 @@ B3. Slide 12: in the maze picture, every step costs −1. What is the value of t
 
 Why does knowing $Q^\pi(s,a)$ allow an agent to choose the best action without knowing environment transition probabilities $P(s'\mid s,a)$, whereas $V^\pi(s)$ alone cannot?
 
+
+
 ## Station C (Elia)
-(same headings)
+**Explore:** <br>
+C1. Slide 16: put the agent on s₈ and try Right 100 times. How many went as intended? Then put it on s₃ and try Right 100 times. What is the average reward, and why is it negative?
+Answer: From s_8 (Right, 100 times), 91 went as intended (and 9 slipped). From s_3 (Right, 100 times), the average reward is -0.90. It's negative because s_3 is on the right edge of the grid, so moving Right bumps into the wall and gives a -1 penalty (which happened 90 times), while slipping into s_2 or s_6 only gives 0 reward.
+
+C2. Slide 18: step to the end. Record the four action values for s₈ (Right, Up, Left, Down).
+Answer: Right: 9.00, Up: 0.50, Left: 0.50, and Down: -0.57.
+
+C3. Slide 19: Run to convergence with γ = 0.9, slip 10%. Record V(s₁), V(s₅), V(s₈). Then tick s₆ is a cliff, run again, and record V(s₃) and the arrow in s₃.
+Answer: Without cliff, (γ = 0.9, 10% slip): V(s_1) = 6.96, V(s_5) = 8.68, V(s_8) = 9.78. With s_6 as a cliff, V(s_3) = 4.67, and the arrow in s_3 points Left (<--)
+
+**Verify:**
+- Prompt 1 (Q-values for s₈): ✅ — All four values match Slide 18 (C2): Right = 9.00, Up = 0.50, Left = 0.50, Down = -0.57.
+- Prompt 2 (Cliff at s₆): ✅ — Matches Slide 19 (C3): ticking the cliff flips the optimal arrow in s₃ from Down to Left (with V(s₃) = 4.67) to avoid the 90% chance of hitting the -10 penalty.
+- Prompt 3 (Why s₉ future value is 0.0): ✅ — Matches Slide 18's calculation (0.9 × (10 + 0.9 × 0.0) = 9.0), since s₉ is a terminal goal state with no steps after it.
+
+**Summary (3 bullets):**
+- In a stochastic environment like Grid World, actions don't always succeed (90% intended, 10% slip), so the agent must plan using expected values rather than assuming every move works.
+- The Bellman equation calculates a state's value by weighing every possible outcome's probability against its immediate reward plus discounted future value.
+- Value iteration repeats Bellman updates across the grid until the values converge, revealing the optimal policy (π*) that balances shorter paths against big risks like cliffs.
+
+**Quiz question for Kristelle (answer at the bottom of this file):**
+1. In Slide 16's Grid World, why does moving Right from s₃ give a negative average reward (-0.90)?
+2. On Slide 18, if all V values start at 0, why do Up and Left from s₈ still have a positive Q-value of 0.50?
+3. On Slide 19, when s₆ becomes a cliff (-10), which direction does the optimal arrow in s₃ point, and why?
+
+
 
 ## Station D (Kristelle)
 Explore:
@@ -117,10 +181,38 @@ D4. Slide 27: highlight Actor-Critic. Which algorithms light up?
 
 
 **Question question for Elia:** Why does a robot arm reaching for a cup usually favor an Actor-Critic algorithm like SAC or DDPG over DQN, and what do experience replay and target networks help with?
->**Answer:** 
+
 
 ## Teach-backs
 For each station: the claim the listener checked, slide, ✅/❌, listener's initials; the quiz answer and whether it was right.
+
+## Teach-backs
+
+### Station A
+- **Claim checked:** Under the Markov property (Slide 7), the next state depends only on the current state and current action; on Slide 8, the switch point between Snack now (+2) and Feast later (+10 in 9 steps) is $\gamma \approx 0.836$ ($G(\text{snack}) = 2.00$ vs. $G(\text{feast}) = 1.34$ at $\gamma = 0.8$). · **Slide:** Slides 7–8 · **Check:** ✅ · **Listener's initials:** K.Y.
+- **Quiz answer & result:**
+  1. Only the **current state** and the **current action** (not past history).
+  2. **Short-sighted** — it focuses on **immediate rewards**.
+  3. It chooses **Snack now** ($G(\text{snack}) = 2.00$ vs. $G(\text{feast}) = 1.34$), and switches at **$\gamma \approx 0.836$**.
+  - **Result:** **Right (✅)**
+
+### Station B
+- **Claim checked:** Knowing $Q^\pi(s,a)$ allows direct greedy action selection via $\arg\max_a Q^\pi(s,a)$ without transition probabilities $P(s'\mid s,a)$, whereas $V^\pi(s)$ requires one-step lookahead; stochastic policy $\pi(\text{Right}\mid s_5) = 0.7$ averages ~70 Right actions per 100 steps (observed 71 and 65). · **Slide:** Slides 10–12 · **Check:** ✅ · **Listener's initials:** E.
+- **Quiz answer & result:** Because $Q^\pi(s,a)$ already scores each state–action pair over expected future outcomes, the agent can select $\arg\max_a Q^\pi(s,a)$ directly, whereas $V^\pi(s)$ only scores states and requires transition probabilities to evaluate next states — **Right (✅)**
+
+### Station C
+- **Claim checked:** From $s_8$ with 10% slip, $Q(s_8, \text{Right}) = 9.00$, $Q(s_8, \text{Up}) = 0.50$, $Q(s_8, \text{Left}) = 0.50$, and $Q(s_8, \text{Down}) = -0.57$ (Slide 18); adding a $-10$ cliff at $s_6$ flips the optimal arrow in $s_3$ to **Left** with $V(s_3) = 4.67$ (Slide 19). · **Slide:** Slides 18–19 · **Check:** ✅ · **Listener's initials:** K.Y.
+- **Quiz answer & result:**
+  1. Because $s_3$ is on the right edge, moving Right bumps into the wall ($r = -1$) 90% of the time while slipping into $s_2$ or $s_6$ gives $0$.
+  2. Because there is a 5% chance of slipping right into the terminal goal $s_9$ ($+10$), and $0.05 \times 10 = 0.50$.
+  3. **Left** (toward $s_2$), because moving Down has a 90% chance of falling into the $-10$ cliff and ending the episode.
+  - **Result:** **Right (✅)**
+
+### Station D
+- **Claim checked:** An 84×84 grayscale image with 256 levels yields $256^{7,056} \approx 10^{16,992.54}$ states (Slide 23), DQN is restricted to discrete actions and uses experience replay and target networks for stability (Slides 26–27), and SAC/DDPG handle continuous control for robotic arm reaching (Slide 27). · **Slide:** Slides 23, 26–27 · **Check:** ✅ · **Listener's initials:** E.
+- **Quiz answer & result:** Reaching a cup requires smooth continuous joint movements (favoring Actor-Critic algorithms like SAC or DDPG over discrete DQN), while experience replay breaks sample correlations/reuses data and target networks stabilize target values — **Right (✅)**
+
+
 
 ## Catch the AI
 Prompt: · What the AI said: · Why it's wrong (slide and numbers):
@@ -131,3 +223,26 @@ Elia: E1 … E2 … E3 … E4 …
 Kristelle: E1 … E2 … E3 … E4 …
 
 ## Quiz answers
+
+## Quiz Answers
+
+**Station A Quiz Answers:**
+
+1. Only the **current state** and the **current action**, not the history of previous states and actions.
+
+2. **Short-sighted** — the agent prioritizes immediate rewards over future rewards.
+
+3. The agent chooses **Snack now** because $G(\text{snack}) = 2.00$ is greater than $G(\text{feast}) = 1.34$. The preference switches at $\gamma \approx 0.836$.
+
+**Station B Quiz Answer:**
+
+
+**Station C Quiz Answers:**
+
+1. Since $s_3$ is on the right edge, moving Right results in a wall collision with a reward of $-1$ 90% of the time, while slipping into $s_2$ or $s_6$ gives a reward of $0$. This results in an average reward of $-0.90$.
+
+2. There is a 5% chance of slipping Right into the terminal goal $s_9$, which gives a reward of $+10$. Therefore, the expected reward is $0.05 \times 10 = 0.50$.
+
+3. **Left (toward $s_2$)** — moving Down has a 90% chance of falling into the cliff at $s_6$, receiving a reward of $-10$, and ending the episode.
+
+**Station D Quiz Answer:**
