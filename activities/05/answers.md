@@ -186,43 +186,21 @@ D4. Slide 27: highlight Actor-Critic. Which algorithms light up?
 
 
 ## Teach-backs
-For each station: the claim the listener checked, slide, ✅/❌, listener's initials; the quiz answer and whether it was right.
 
-### Station A
-- **Claim checked:** Under the Markov property (Slide 7), the next state depends only on the current state and current action; on Slide 8, the switch point between Snack now (+2) and Feast later (+10 in 9 steps) is $\gamma \approx 0.836$ ($G(\text{snack}) = 2.00$ vs. $G(\text{feast}) = 1.34$ at $\gamma = 0.8$). · **Slide:** Slides 7–8 · **Check:** ✅ · **Listener's initials:** K.Y.
-- **Quiz answer & result:**
-  1. Only the **current state** and the **current action** (not past history).
-  2. **Short-sighted** — it focuses on **immediate rewards**.
-  3. It chooses **Snack now** ($G(\text{snack}) = 2.00$ vs. $G(\text{feast}) = 1.34$), and switches at **$\gamma \approx 0.836$**.
-  - **Result:** **Right (✅)**
-
-### Station B
-- **Claim checked:** Knowing $Q^\pi(s,a)$ allows direct greedy action selection via $\arg\max_a Q^\pi(s,a)$ without transition probabilities $P(s'\mid s,a)$, whereas $V^\pi(s)$ requires one-step lookahead; stochastic policy $\pi(\text{Right}\mid s_5) = 0.7$ averages ~70 Right actions per 100 steps (observed 71 and 65). · **Slide:** Slides 10–12 · **Check:** ✅ · **Listener's initials:** E.
-- **Quiz answer & result:** Because $Q^\pi(s,a)$ already scores each state–action pair over expected future outcomes, the agent can select $\arg\max_a Q^\pi(s,a)$ directly, whereas $V^\pi(s)$ only scores states and requires transition probabilities to evaluate next states — **Right (✅)**
-
-### Station C
-- **Claim checked:** From $s_8$ with 10% slip, $Q(s_8, \text{Right}) = 9.00$, $Q(s_8, \text{Up}) = 0.50$, $Q(s_8, \text{Left}) = 0.50$, and $Q(s_8, \text{Down}) = -0.57$ (Slide 18); adding a $-10$ cliff at $s_6$ flips the optimal arrow in $s_3$ to **Left** with $V(s_3) = 4.67$ (Slide 19). · **Slide:** Slides 18–19 · **Check:** ✅ · **Listener's initials:** K.Y.
-- **Quiz answer & result:**
-  1. Because $s_3$ is on the right edge, moving Right bumps into the wall ($r = -1$) 90% of the time while slipping into $s_2$ or $s_6$ gives $0$.
-  2. Because there is a 5% chance of slipping right into the terminal goal $s_9$ ($+10$), and $0.05 \times 10 = 0.50$.
-  3. **Left** (toward $s_2$), because moving Down has a 90% chance of falling into the $-10$ cliff and ending the episode.
-  - **Result:** **Right (✅)**
-
-### Station D
-- **Claim checked:** An 84×84 grayscale image with 256 levels yields $256^{7,056} \approx 10^{16,992.54}$ states (Slide 23), DQN is restricted to discrete actions and uses experience replay and target networks for stability (Slides 26–27), and SAC/DDPG handle continuous control for robotic arm reaching (Slide 27). · **Slide:** Slides 23, 26–27 · **Check:** ✅ · **Listener's initials:** E.
-- **Quiz answer & result:** Reaching a cup requires smooth continuous joint movements (favoring Actor-Critic algorithms like SAC or DDPG over discrete DQN), while experience replay breaks sample correlations/reuses data and target networks stabilize target values — **Right (✅)**
+| Station | Claim checked by the listener | Slide | Check | Listener's initials | Quiz answer | Result |
+|---|---|---|---|---|---|---|
+| A | Under the Markov property, the next state depends only on the current state and current action, not on past history. | 7 | ✅ | K.Y. | Only the current state and current action are needed, not past history. | Right (✅) |
+| B | The state-value function evaluates the expected return from a state, while the action-value function evaluates the expected return from taking a specific action in a state and then following the policy. | 12 | ✅ | E. | The Q-function evaluates state–action pairs, allowing direct selection of the action with the highest Q-value. The V-function evaluates states only and requires additional information about transitions and rewards to compare actions. | Right (✅) |
+| C | With a 10% slip probability and initial state values of zero, moving Right from $s_8$ has an expected action value of 9.00. | 19 | ✅ | K.Y. | Left, toward $s_2$, because moving Down has a 90% chance of entering the cliff at $s_6$ and receiving a −10 reward when the cliff option is enabled. | Right (✅) |
+| D | SAC and DDPG are Actor-Critic algorithms suitable for continuous control tasks, such as robotic arm control. | 27 | ✅ | E. | SAC or DDPG is more suitable than standard DQN because robotic arms require continuous joint movements. Experience replay reduces sample correlations and reuses past experiences, while target networks stabilize learning targets. | Right (✅) |
 
 
 
 ## Catch the AI
-Prompt: · What the AI said: · Why it's wrong (slide and numbers):
 
-
-## Catch the AI
-
-| **Your prompt** | **What the AI said** | **Why it's wrong (slide + numbers)** |
-| --- | --- | --- |
-| If $\pi(\text{Right}\mid s_5)=0.7$, will the agent choose Right exactly 70 times when sampling 100 actions? | The agent will choose Right exactly 70 times and Up exactly 30 times. | **Slide 11:** Our first 100 samples produced 69 Right and 31 Up actions, while the second 100 samples produced 67 Right and 34 Up actions. The expected count is $100 \times 0.7 = 70$, but the actual count can vary because of random sampling. Therefore, 70 is the expected count, not a guaranteed result. |
+| Your prompt | What the AI said | Why it differs from the slide (slide + numbers) |
+|---|---|---|
+| In a 3×3 Grid World where the goal $s_9$ gives a +10 reward and $\gamma = 0.9$, what is $Q(s_8,\text{Right})$ on the first Bellman backup when all initial state values are zero? | The AI answered +10, assuming deterministic movement. | Slide 18 uses a 10% slip probability. Therefore, the expected action value is $0.9(10+0.9(0))+0.1(0+0.9(0))=9.00$. Slide 19 also confirms this value. |
 
 ## Exit ticket (each partner alone, no AI)
 
@@ -265,7 +243,8 @@ A Q-table would require too much memory because there are too many possible pixe
 3. The agent chooses **Snack now** because $G(\text{snack}) = 2.00$ is greater than $G(\text{feast}) = 1.34$. The preference switches at $\gamma \approx 0.836$.
 
 **Station B Quiz Answer:**
-1. Reaching requires smooth, continuous joint actions rather than a small discrete set, and SAC/DDPG support continuous control—while experience replay reduces correlated samples/reuses data and target networks keep target values steady during training.
+
+Because $Q^\pi(s,a)$ evaluates each state–action pair based on its expected return, the agent can directly select the action with the highest Q-value using $\arg\max_a Q^\pi(s,a)$. In contrast, $V^\pi(s)$ evaluates states only and requires additional information about transition probabilities and rewards to compare possible actions.
 
 **Station C Quiz Answers:**
 
@@ -276,4 +255,5 @@ A Q-table would require too much memory because there are too many possible pixe
 3. **Left (toward $s_2$)** — moving Down has a 90% chance of falling into the cliff at $s_6$, receiving a reward of $-10$, and ending the episode.
 
 **Station D Quiz Answer:**
-1. Because $Q^\pi(s,a)$ already scores each specific state–action pair over expected future outcomes, the agent can pick $\arg\max_a Q^\pi(s,a)$ directly, whereas $V^\pi(s)$ only scores states and needs transition probabilities to evaluate which next state each action leads to.
+
+Reaching for a cup requires smooth, continuous joint movements, making SAC or DDPG more suitable than standard DQN. Experience replay reduces correlations between training samples and allows past experiences to be reused, while target networks stabilize learning targets.
