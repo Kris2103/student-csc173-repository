@@ -220,11 +220,21 @@ Prompt: · What the AI said: · Why it's wrong (slide and numbers):
 ## Exit ticket (each partner alone, no AI)
 Elia: E1 … E2 … E3 … E4 …
 
-Kristelle: E1 … E2 … E3 … E4 …
+### Kristelle
+
+**E1.** The four components are state, action, reward, and next state. The reward is the agent's only learning signal.
+
+**E2.** It is worth less than +8 right now because $10 \times 0.9^3 = 7.29$. Since $7.29 < 8$, the immediate reward is preferred.
+
+**E3.** The agent chose the longer, safer path because the risk of slipping into the cliff and receiving a large negative reward outweighed the benefit of taking the shorter path.
+
+**E4.** An Atari game has an enormous number of possible pixel-based states, making a Q-table impractical to store. A deep neural network replaces the Q-table by approximating Q-values, as in DQN.
+
+
+
+
 
 ## Quiz answers
-
-## Quiz Answers
 
 **Station A Quiz Answers:**
 
