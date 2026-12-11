@@ -186,8 +186,6 @@ D4. Slide 27: highlight Actor-Critic. Which algorithms light up?
 ## Teach-backs
 For each station: the claim the listener checked, slide, ✅/❌, listener's initials; the quiz answer and whether it was right.
 
-## Teach-backs
-
 ### Station A
 - **Claim checked:** Under the Markov property (Slide 7), the next state depends only on the current state and current action; on Slide 8, the switch point between Snack now (+2) and Feast later (+10 in 9 steps) is $\gamma \approx 0.836$ ($G(\text{snack}) = 2.00$ vs. $G(\text{feast}) = 1.34$ at $\gamma = 0.8$). · **Slide:** Slides 7–8 · **Check:** ✅ · **Listener's initials:** K.Y.
 - **Quiz answer & result:**
@@ -217,8 +215,28 @@ For each station: the claim the listener checked, slide, ✅/❌, listener's ini
 ## Catch the AI
 Prompt: · What the AI said: · Why it's wrong (slide and numbers):
 
+
+## Catch the AI
+
+| **Your prompt** | **What the AI said** | **Why it's wrong (slide + numbers)** |
+| --- | --- | --- |
+| If $\pi(\text{Right}\mid s_5)=0.7$, will the agent choose Right exactly 70 times when sampling 100 actions? | The agent will choose Right exactly 70 times and Up exactly 30 times. | **Slide 11:** Our first 100 samples produced 69 Right and 31 Up actions, while the second 100 samples produced 67 Right and 34 Up actions. The expected count is $100 \times 0.7 = 70$, but the actual count can vary because of random sampling. Therefore, 70 is the expected count, not a guaranteed result. |
+
 ## Exit ticket (each partner alone, no AI)
-Elia: E1 … E2 … E3 … E4 …
+
+**Elia:** <br>
+
+E1. Name the four things in the agent–environment loop, and say which one is the agent’s only learning signal.
+The four components are the state, action, reward, and next state. The reward serves as the agent's learning signal.
+
+E2. With γ = 0.9, is +10 three steps from now worth more or less than +8 right now? Show the multiplication.
+It is worth less because $10 \times 0.9^3 = 7.29$, which is lower than the immediate reward of $8$.
+
+E3. In one sentence: why did the agent on slide 19 avoid walking past the cliff even though the path is shorter?
+The agent avoided the cliff because taking the shorter path could result in a large penalty if it accidentally slipped.
+
+E4. Why can’t we store a Q-table for an Atari game played from pixels, and what replaces it?
+A Q-table would require too much memory because there are too many possible pixel combinations. A deep neural network is used instead to estimate Q-values.
 
 ### Kristelle
 
@@ -245,7 +263,7 @@ Elia: E1 … E2 … E3 … E4 …
 3. The agent chooses **Snack now** because $G(\text{snack}) = 2.00$ is greater than $G(\text{feast}) = 1.34$. The preference switches at $\gamma \approx 0.836$.
 
 **Station B Quiz Answer:**
-
+1. Reaching requires smooth, continuous joint actions rather than a small discrete set, and SAC/DDPG support continuous control—while experience replay reduces correlated samples/reuses data and target networks keep target values steady during training.
 
 **Station C Quiz Answers:**
 
@@ -256,3 +274,4 @@ Elia: E1 … E2 … E3 … E4 …
 3. **Left (toward $s_2$)** — moving Down has a 90% chance of falling into the cliff at $s_6$, receiving a reward of $-10$, and ending the episode.
 
 **Station D Quiz Answer:**
+1. Because $Q^\pi(s,a)$ already scores each specific state–action pair over expected future outcomes, the agent can pick $\arg\max_a Q^\pi(s,a)$ directly, whereas $V^\pi(s)$ only scores states and needs transition probabilities to evaluate which next state each action leads to.
