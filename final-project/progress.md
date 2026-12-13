@@ -1,27 +1,27 @@
-
 # CSC173 Deep Computer Vision Project Progress Report
 
 **Student:** Kristelle Marie M. Ybanez, 2022-1242<br>
-**Date:** December 8, 2026<br>
+**Date:** December 13, 2026<br>
 **Repository:** [https://github.com/Kris2103/CSC173-DeepCV-Ybanez](https://github.com/Kris2103/CSC173-DeepCV-Ybanez)<br>
 **Project Title:** Formly – Real-Time Exercise Posture Detection
-
-
 
 ## 📊 Current Status
 
 | Milestone | Status | Notes |
 |-----------|--------|-------|
-| Project Setup | ✅ Completed | Python environment and required libraries configured as of December 8, 2026 |
-| Dataset Preparation | ✅ Completed | 300 videos organized and divided into development and testing sets as of December 8, 2026 |
-| Pre-trained Model Integration | ✅ Completed | MediaPipe Pose Landmarker successfully implemented as of December 8, 2026 |
-| Joint Angle Calculation | ✅ Completed | Eight joint angles implemented and tested as of December 8, 2026 |
-| Baseline Evaluation | 🔄 In Progress | Initial pose detection and joint angle tests completed; target completion on December 9, 2026 |
-| Feature Extraction | ⏳ Not Started | Scheduled for December 9, 2026 |
-| Model Training and Validation | ⏳ Not Started | Scheduled for December 9–10, 2026 |
-| Posture Classification | ⏳ Not Started | Posture analysis and classifier integration scheduled for December 10–11, 2026 |
-| Repetition Counting | ⏳ Not Started | Scheduled for December 10–11, 2026 |
-
+| Project Setup | ✅ Completed | Python environment and required libraries configured |
+| Dataset Preparation | ✅ Completed | 300 videos organized using participant-based splitting |
+| Pre-trained Model Integration | ✅ Completed | MediaPipe Pose Landmarker implemented |
+| Joint Angle Calculation | ✅ Completed | Eight joint angles calculated using 2D and 3D landmarks |
+| Baseline Evaluation | ✅ Completed | Preliminary pose detection and baseline MLP evaluated |
+| Feature Extraction | ✅ Completed | 2D and 3D features extracted from 216 development videos |
+| Initial Training | ✅ Completed | Baseline MLP trained and validated |
+| Model Optimization | ✅ Completed | Eight model configurations compared |
+| Posture Classification | ✅ Completed | Selected MLP and rule-based posture analysis implemented |
+| Repetition Counting | ✅ Completed | Exercise-specific counting rules implemented and tested |
+| System Integration | 🔄 In Progress | Webcam and recorded video modes implemented |
+| Independent Evaluation | ⏳ Pending | Reserved testing dataset has not yet been evaluated |
+| Final Documentation | 🔄 In Progress | Screenshots, training curves, and progress report prepared |
 
 ## 1. Dataset Progress
 
@@ -29,12 +29,13 @@
 - **Dataset File:** Dataset Exercise-wise.zip (2.9 GB).
 - **Total videos:** 300
 - **Total participants:** 25
-- **Current Development/Test split:** 72%/28% (216/84 videos)
-- **Proposed Train/Validation/Test split:** 56%/16%/28% (168/48/84 videos)
-- **Classes:** Good form and bad form.
+- **Original Train/Val/Test split:** 56%/16%/28% (168/48/84 videos)
+- **Cleaned Train/Val/Test counts:** 158/48/84 videos
+- **Classes implemented:** Good form and bad form.
 - **Selected exercises:** Bodyweight squats and standing dumbbell shoulder presses.
 - **Camera views:** Front, side, and diagonal.
 - **Data format:** MP4 videos.
+- **Dataset License:** Creative Commons Attribution 4.0 International (CC BY 4.0).
 
 **Dataset Link:** https://data.mendeley.com/datasets/kgbb3yn47p/3
 
@@ -46,185 +47,336 @@
 | Shoulder Press | 75 | 75 | 150 |
 | **Total** | **150** | **150** | **300** |
 
-### Current Dataset Split
+### Dataset Split
 
-| Dataset | Participants | Videos | Percentage |
-|---------|--------------|--------|------------|
-| Development | 18 | 216 | 72% |
-| Testing | 7 | 84 | 28% |
-| **Total** | **25** | **300** | **100%** |
+| Dataset | Participants | Original Videos | After Cleaning |
+|---------|--------------|-----------------|----------------|
+| Training | 14 | 168 | 158 |
+| Validation | 4 | 48 | 48 |
+| Testing | 7 | 84 | 84 |
+| **Total** | **25** | **300** | **290** |
 
-The dataset was divided based on participant IDs to prevent
-videos of the same participant from appearing in both the
-development and testing sets.
+The dataset was divided based on participant IDs to
+reduce the risk of data leakage between the training,
+validation, and testing sets.
 
-### Proposed Training, Validation, and Testing Split
+SHA-256 file hashing was performed on the 216
+development videos. Five exact duplicate pairs with
+conflicting posture labels were identified within
+the training dataset.
 
-Since a lightweight posture classification model will be
-trained, the existing development set will be further
-divided into training and validation sets.
+Both videos from each conflicting pair were excluded
+because their correct labels could not be independently
+verified.
 
-| Dataset | Participants | Videos | Percentage |
-|---------|--------------|--------|------------|
-| Training | 14 | 168 | 56% |
-| Validation | 4 | 48 | 16% |
-| Testing | 7 | 84 | 28% |
-| **Total** | **25** | **300** | **100%** |
-
-The existing testing set will remain unchanged.
-Participants will be separated across all three sets
-to prevent data leakage.
-
-The revised dataset split and feature extraction are
-scheduled for December 9, 2026.
+The cleaned training dataset contains 79 good form
+videos and 79 bad form videos. The validation and
+testing datasets remained unchanged.
 
 ### Preprocessing Applied
 
-- Extracted videos of the two selected exercises.
-- Organized videos based on exercise, posture quality, and camera view.
-- Extracted participant IDs and labels from the video filenames.
-- Created a CSV file containing the dataset information.
-- Divided the dataset into development and testing sets.
-- Extracted sample frames for dataset visualization.
+- Organized videos according to exercise, posture quality, and camera view.
+- Extracted participant IDs and labels from video filenames.
+- Created CSV files containing dataset information.
+- Applied participant-based dataset splitting.
+- Resized frames to a maximum dimension of 640 pixels.
+- Sampled video frames at a target rate of 10 FPS.
+- Extracted body landmarks using MediaPipe Pose Landmarker.
+- Applied landmark visibility checking.
+- Calculated eight joint angles using 2D and 3D landmarks.
+- Extracted statistical movement features.
+- Removed conflicting duplicate training videos.
+- Applied median imputation to missing numerical features.
+- Standardized features using training-set statistics.
 
-Image augmentation and normalization have not been manually
-applied since the current implementation uses a pre-trained
-pose estimation model.
+Image augmentation was not manually applied because
+the project uses a pre-trained pose estimation model
+and trains the classifier using numerical features
+rather than raw images.
 
-### Planned Preprocessing
+### Feature Extraction
 
-- Extract human body landmarks from the selected exercise videos.
-- Check landmark visibility and handle missing measurements.
-- Calculate relevant joint angles and body alignment measurements.
-- Extract movement features from exercise sequences.
-- Prepare the training and validation datasets.
-- Normalize the extracted numerical features using statistics from the training set.
-- Save the processed features for model training.
+Eight joint angles were extracted:
 
-Feature extraction and preprocessing for the posture
-classification model are scheduled for December 9, 2026.
+- Left and right knee angles
+- Left and right hip angles
+- Left and right elbow angles
+- Left and right shoulder angles
+
+Five statistical measurements were calculated for
+each joint angle across the sampled video frames:
+
+| Feature | Description |
+|---------|-------------|
+| Minimum | Smallest observed joint angle |
+| Maximum | Largest observed joint angle |
+| Mean | Average joint angle |
+| Standard Deviation | Variation in joint angles |
+| Range | Difference between maximum and minimum angles |
+
+A total of 40 numerical features were generated for
+each video.
+
+| Feature Representation | Processed Videos | Successful | Failed |
+|------------------------|------------------|------------|--------|
+| 2D Joint Angles | 216 | 216 | 0 |
+| 3D Joint Angles | 216 | 216 | 0 |
+
+All development videos were successfully processed.
+Missing joint angle measurements were handled using
+median imputation during model preprocessing.
+
+Feature extraction for the reserved testing dataset
+is still pending.
 
 **Sample data preview:**
 
 ![Dataset Sample](../images/dataset_sample.png)
 
-*Figure 1. Sample frames from squat and shoulder press videos
-labeled as good and bad form in the dataset.*
+*Figure 1. Sample frames from squat and shoulder press
+videos labeled as good and bad form.*
 
-The sample frames were taken from the selected exercise videos.
-The labels are based on the original video annotations and
-do not necessarily indicate the posture quality of each
-individual frame.
+The labels are based on the original video annotations
+and do not necessarily represent the posture quality
+of each individual frame.
 
 ## 2. Training Progress
 
 ### Model Used
 
 - **Pose Estimation Model:** MediaPipe Pose Landmarker Lite (pre-trained)
-- **Classification Model:** Multi-Layer Perceptron (MLP) – planned
+- **Classification Model:** Multi-Layer Perceptron (MLP)
 - **Programming Language:** Python 3.13
-- **Current Libraries:** MediaPipe, OpenCV, NumPy, and Matplotlib
-- **Planned Training Framework:** TensorFlow/Keras
-- **Hardware:** Personal laptop, built-in webcam, and Google Colab cloud resources
+- **Libraries:** MediaPipe, OpenCV, NumPy, Pandas, Matplotlib, and Scikit-learn
+- **Training Framework:** TensorFlow/Keras
+- **Local Inference:** NumPy
+- **Hardware:** Personal laptop, built-in webcam, and Google Colab T4 GPU
 
-The project currently uses MediaPipe's pre-trained pose
-estimation model to detect human body landmarks. The detected
-landmarks are used to calculate joint angles for exercise
-posture analysis.
+MediaPipe remained pre-trained throughout the project.
+Only the MLP posture classification model underwent
+training and validation.
 
-A lightweight Multi-Layer Perceptron (MLP) will be trained
-using the extracted body landmarks, joint angles, and
-movement features to classify good and bad exercise form.
+The MLP uses statistical joint angle features extracted
+from complete exercise videos because the dataset
+contains video-level posture labels.
 
-MediaPipe will remain pre-trained, while the MLP classifier
-will undergo training and validation.
+### Selected Model Configuration
 
-### Proposed Classification Model
+| Component              | Configuration                         |
+| :--------------------- | :------------------------------------ |
+| Model                  | Cleaned 3D Multi-Layer Perceptron (MLP) |
+| Feature Representation | 3D joint angle statistics             |
+| Input Layer            | 40 numerical features                 |
+| Hidden Layer 1         | 64 neurons, ReLU                      |
+| Hidden Layer 2         | 32 neurons, ReLU                      |
+| Output Layer           | 1 neuron, Sigmoid                     |
+| Output Classes         | Good form (0), Bad form (1)            |
+| Classification Threshold | 0.5                                 |
+| Trainable Parameters   | 4,737                                 |
+| Optimizer              | Adam                                  |
+| Learning Rate          | 0.001                                 |
+| Loss Function          | Binary Cross-Entropy                  |
+| Batch Size             | 16                                    |
+| Maximum Epochs         | 50                                    |
+| Completed Epochs       | 27                                    |
+| Best Epoch             | 17                                    |
+| Early Stopping         | Patience of 10 epochs                 |
+| Early Stopping Monitor | Validation loss                       |
+| Restore Best Weights   | Yes                                   |
+| Random Seed            | 42                                    |
+| Training Framework     | TensorFlow/Keras                      |
+| Training Environment   | Google Colab (T4 GPU)                 |
 
-| Component | Configuration |
-|-----------|---------------|
-| Model | Multi-Layer Perceptron (MLP) |
-| Input | Extracted body landmarks, joint angles, and movement features |
-| Hidden Layer 1 | 64 neurons with ReLU activation |
-| Hidden Layer 2 | 32 neurons with ReLU activation |
-| Output Layer | 1 neuron with Sigmoid activation |
-| Output Classes | Good form and bad form |
-| Optimizer | Adam |
-| Loss Function | Binary Cross-Entropy |
-| Training Epochs | Up to 50 epochs with early stopping |
-| Training Environment | Google Colab |
+### Model Training Experiments
 
-The proposed model configuration may be adjusted based on
-the training and validation results. A lightweight model
-will be used to reduce computational requirements and
-minimize the risk of overfitting.
+Eight model configurations were evaluated using
+the same validation dataset of 48 videos.
 
-Since the dataset contains video-level posture labels,
-movement features will be extracted from exercise sequences
-rather than assigning the same posture label to every frame.
+| Model | Accuracy | Precision | Recall | F1-score |
+|-------|----------|-----------|--------|----------|
+| Baseline 2D MLP | 58.33% | 58.33% | 58.33% | 58.33% |
+| Smaller MLP | 54.17% | 54.55% | 50.00% | 52.17% |
+| MLP with Dropout | 43.75% | 41.18% | 29.17% | 34.15% |
+| Exercise-Specific MLPs | 54.17% | 55.56% | 41.67% | 47.62% |
+| Enhanced Feature MLP | 50.00% | 50.00% | 33.33% | 40.00% |
+| Original 3D MLP | 64.58% | 66.67% | 58.33% | 62.22% |
+| Cleaned 2D MLP | 58.33% | 58.33% | 58.33% | 58.33% |
+| **Cleaned 3D MLP** | **62.50%** | **62.50%** | **62.50%** | **62.50%** |
 
+Precision, recall, and F1-score were calculated using
+bad form as the positive class.
+
+![Model Comparison](../images/model_comparison.png)
+
+*Figure 2. Validation performance comparison of the
+eight MLP model configurations.*
+
+![Feature Representation Comparison](../images/feature_representation_comparison.png)
+
+*Figure 3. Comparison of 2D and 3D joint angle
+feature representations.*
+
+The original 3D MLP achieved the highest validation
+accuracy of 64.58%.
+
+However, the cleaned 3D MLP was selected because it
+achieved the highest validation F1-score and was
+trained without the identified conflicting duplicate
+videos.
+
+The difference between the two 3D models was small
+and does not establish statistically significant
+improvement.
 
 ### Training Curves (so far)
 
-Training and validation curves are not yet available because
-the posture classification model has not been trained.
+The selected model completed 27 training epochs.
+Early stopping restored the best model weights from
+epoch 17 based on validation loss.
 
-Training loss, validation loss, training accuracy, and
-validation accuracy will be recorded during the scheduled
-model training and validation on December 9–10, 2026.
+![Training and Validation Accuracy](../images/selected_model_accuracy.png)
 
+*Figure 4. Training and validation accuracy of the
+selected cleaned 3D MLP.*
+
+![Training and Validation Loss](../images/selected_model_loss.png)
+
+*Figure 5. Training and validation loss of the
+selected cleaned 3D MLP.*
+
+| Training Information | Result |
+|----------------------|--------|
+| Completed Epochs | 27 |
+| Best Epoch | 17 |
+| Training Time | 14.08 seconds |
+| Training Samples | 158 |
+| Validation Samples | 48 |
+
+### Current Metrics
+
+| Metric | Train (Best Epoch) | Validation | Test |
+|--------|--------------------|------------|------|
+| Loss | 0.5006 | 0.6711 | Pending |
+| Accuracy | 82.28% | 62.50% | Pending |
+| Precision | 83.12% | 62.50% | Pending |
+| Recall | 81.01% | 62.50% | Pending |
+| F1-score | 82.05% | 62.50% | Pending |
+
+Training metrics are taken from epoch 17, while
+validation metrics are based on the restored model.
+
+The training F1-score was calculated from the
+recorded training precision and recall.
+
+The difference between training and validation
+performance suggests limited generalization to
+unseen participants.
+
+The independent testing dataset has not yet been
+evaluated.
+
+### Validation Confusion Matrix
+
+![Validation Confusion Matrix](../images/selected_model_confusion_matrix.png)
+
+*Figure 6. Confusion matrix of the selected MLP
+evaluated using 48 validation videos.*
+
+| Actual Class | Predicted Good Form | Predicted Bad Form |
+|--------------|---------------------|--------------------|
+| Good Form | 15 | 9 |
+| Bad Form | 9 | 15 |
+
+The selected model correctly classified 30 out of
+48 validation videos.
+
+Nine bad form videos were incorrectly classified as
+good form, while nine good form videos were
+incorrectly classified as bad form.
+
+These results indicate that the classifier should
+not be used as the sole basis for posture feedback.
+
+### Validation Performance by Exercise
+
+![Performance by Exercise](../images/performance_by_exercise.png)
+
+*Figure 7. Validation classification performance
+for the two supported exercises.*
+
+| Exercise | Accuracy | Precision | Recall | F1-score |
+|----------|----------|-----------|--------|----------|
+| Bodyweight Squat | 66.67% | 70.00% | 58.33% | 63.64% |
+| Shoulder Press | 58.33% | 57.14% | 66.67% | 61.54% |
+
+### Validation Performance by Camera View
+
+![Performance by Camera View](../images/performance_by_camera_view.png)
+
+*Figure 8. Validation classification performance
+across different camera views.*
+
+| Camera View | Accuracy | Precision | Recall | F1-score |
+|-------------|----------|-----------|--------|----------|
+| Front | 75.00% | 75.00% | 75.00% | 75.00% |
+| Side | 50.00% | 50.00% | 50.00% | 50.00% |
+| Diagonal | 62.50% | 62.50% | 62.50% | 62.50% |
+
+The results suggest that classification performance
+varies depending on the exercise and camera view.
+
+However, the validation dataset contains only four
+participants, limiting the conclusions that can be
+drawn from these results.
+
+### Local Model Deployment
+
+The selected MLP was exported in Keras and NumPy
+formats to support local inference without requiring
+TensorFlow.
+
+| Metric | Result |
+|--------|--------|
+| Validation Samples | 48 |
+| Matching Keras and NumPy Predictions | 48 |
+| Prediction Agreement | 100% |
+| Maximum Probability Difference | Approximately 0.0000001192 |
+
+The prediction agreement verifies consistency between
+the two implementations and does not represent
+posture classification accuracy.
 
 ### Current Architecture
-
-```mermaid
-flowchart TD
-    A["Webcam"]
-    B["OpenCV<br/>Video Processing"]
-    C["MediaPipe<br/>Pose Detection"]
-    D["Joint Angle<br/>Calculation"]
-    E["Real-Time<br/>Joint Angle Display"]
-
-    A --> B --> C --> D --> E
-```
-
-The current implementation processes webcam footage using
-OpenCV. MediaPipe detects the body landmarks, which are used
-to calculate joint angles and display the measurements in
-real time.
-
-Recorded videos are also supported through a separate pose
-detection testing script.
-
-### Planned Architecture
 
 ```mermaid
 flowchart TD
     A["Webcam or<br/>Recorded Video"]
     B["OpenCV<br/>Video Processing"]
     C["MediaPipe<br/>Pose Detection"]
-    D["Joint Angle and<br/>Feature Extraction"]
-    E["MLP Posture<br/>Classification"]
-    F["Rule-Based<br/>Exercise Analysis"]
-    G["Posture Feedback<br/>and Repetition Counting"]
+    D["3D Joint Angle<br/>Calculation"]
+    E["Statistical<br/>Feature Extraction"]
+    F["MLP Posture<br/>Classification"]
+    G["Rule-Based<br/>Posture Analysis"]
+    H["Movement Analysis"]
+    I["Repetition Counter"]
+    J["Formly Interface<br/>Feedback and Results"]
 
     A --> B --> C --> D
-    D --> E
-    D --> F
-    E --> G
-    F --> G
+    D --> E --> F
+    D --> G
+    G --> H --> I
+    F --> J
+    G --> J
+    I --> J
+    D --> J
 ```
 
-The planned architecture will extend the current
-implementation by adding a trained posture classification
-model and rule-based exercise analysis.
+The system uses MediaPipe to detect body landmarks
+and calculate eight 3D joint angles.
 
-The MLP classifier will classify good and bad exercise
-form, while exercise-specific rules will provide posture
-feedback and automatic repetition counting.
-
-The classification model will analyze movement sequences,
-which may require a short observation period before
-providing a posture classification result.
+The MLP classifies aggregated movement features,
+while exercise-specific rules independently provide
+posture feedback and automatic repetition counting.
 
 ### Implementation Progress
 
@@ -232,182 +384,318 @@ providing a posture classification result.
 
 ![Pose Detection](../images/pose_detection.png)
 
-*Figure 2. Initial real-time pose detection using MediaPipe.*
+*Figure 9. Initial real-time pose detection using
+MediaPipe.*
 
-The system successfully detects human body landmarks using
-a webcam. The detected landmarks and skeleton connections
-are displayed on the video along with the current FPS.
+The initial implementation detected body landmarks
+and displayed skeleton connections and processing FPS.
 
 **Initial Joint Angle Calculation**
 
 ![Joint Angle Calculation](../images/joint_angles.png)
 
-*Figure 3. Initial implementation of joint angle calculation.*
+*Figure 10. Initial implementation of 2D joint angle
+calculation.*
 
-The system calculates joint angles using three selected
-body landmarks. Eight joint angles were implemented:
-
-- Left and right knee angles
-- Left and right hip angles
-- Left and right elbow angles
-- Left and right shoulder angles
-
-If the required landmarks have insufficient visibility,
-the corresponding angle is displayed as N/A.
+The system initially calculated eight joint angles
+using 2D image landmarks.
 
 **Improved Joint Angle Display**
 
 ![Improved Joint Angle Display](../images/joint_angles_sidebar.png)
 
-*Figure 4. Improved interface with a separate information panel.*
+*Figure 11. Improved interface with a separate
+information panel.*
 
-The interface was improved by moving the joint angle
-measurements to a separate information panel. This prevents
-the displayed information from covering the user's body.
+The joint angle measurements were moved to a
+separate information panel to prevent information
+from covering the user's body.
 
-A screenshot feature with a five-second countdown was also
-implemented to make it easier to capture the results
-during exercise testing.
+The system was later extended to use estimated 3D
+world landmarks.
+
+**Integrated Application – Bodyweight Squat**
+
+![Integrated Squat Detection](../images/formly_squat.png)
+
+*Figure 12. Updated Formly application demonstrating
+real-time bodyweight squat analysis using a webcam.*
+
+The integrated application displays detected body
+landmarks, 3D joint angles, movement stages, repetition
+counts, rule-based posture feedback, and experimental
+MLP classification.
+
+**Integrated Application – Standing Dumbbell Shoulder Press**
+
+![Integrated Shoulder Press Detection](../images/formly_shoulder_press.png)
+
+*Figure 13. Updated Formly application demonstrating
+standing dumbbell shoulder press analysis using a
+recorded development video.*
+
+The system applies exercise-specific posture analysis
+and repetition counting rules.
+
+The recorded video mode generates an MLP prediction
+after the complete video has been processed.
+
+**Dataset attribution for Figures 1 and 13:**
+
+Duddela Sai Prashanth, Priya Kamath, Rakshith Bhandary,
+S Ashlesh Pai, Pratham PN, Advith P, and Abhishek
+Mashetty, "A Multi-View Raw Video Dataset of Seven
+Fitness Exercises with Good/Bad Form Labels,"
+Mendeley Data, Version 3, 2026.
+
+https://doi.org/10.17632/kgbb3yn47p.3
+
+Licensed under CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+
+The dataset sample was prepared by extracting video
+frames. The shoulder press screenshot was modified
+by adding pose landmarks and the Formly interface.
+
+### Current Application Features
+
+- Real-time webcam pose detection
+- Recorded video processing
+- Exercise selection
+- Eight 3D joint angle measurements
+- Rule-based posture feedback
+- Automatic repetition counting
+- Experimental live MLP classification
+- Full-video MLP classification
+- Processing FPS display
+- Session reset controls
+- Screenshot capture with a five-second countdown
+
+The squat analyzer checks knee flexion and differences
+between the left and right knee angles.
+
+The shoulder press analyzer checks elbow extension,
+shoulder elevation, and differences between the left
+and right elbow angles.
+
+The repetition counter uses a state-based algorithm
+that identifies the starting position, target
+position, and return to the starting position.
 
 ### Preliminary Pose Detection Evaluation
 
-An initial test was conducted using one recorded squat
-video from the development dataset to check if the model
-could detect body landmarks throughout the video.
+| Metric | Result |
+|--------|--------|
+| Processed Frames | 467 |
+| Frames with Detected Pose | 459 |
+| Frames without Detected Pose | 8 |
+| Pose Detection Rate | 98.29% |
+
+This result measures pose detection availability
+rather than posture classification or landmark
+localization accuracy.
+
+### Repetition Counting Evaluation
+
+Two development videos were manually reviewed to
+establish reference repetition counts.
+
+The initial counting algorithm underestimated the
+number of completed repetitions. Diagnostic testing
+was conducted, and movement counting thresholds
+were adjusted.
+
+| Exercise | Manual Count | Initial Count | Improved Count | Count Agreement |
+|----------|--------------|---------------|----------------|-----------------|
+| Bodyweight Squat | 14 | 1 | 14 | 100.00% |
+| Shoulder Press | 12 | 3 | 11 | 91.67% |
+| **Total** | **26** | **4** | **25** | **96.15%** |
+
+Count agreement was calculated using the absolute
+counting error relative to the manual reference count.
+
+The combined absolute counting error decreased
+from 22 repetitions to one repetition.
+
+These results were obtained using the same two
+development videos used to adjust the thresholds.
+They do not represent independent repetition
+counting accuracy.
+
+### Real-Time Performance Evaluation
+
+| Metric | Development Video Tests | Integrated Webcam Test |
+|--------|-------------------------|------------------------|
+| Processed Frames | 927 | 1,705 |
+| Detected Frames | 908 | 1,666 |
+| Pose Detection Rate | 97.95% | 97.71% |
+| Processing FPS | 28.51 | 19.97 |
+
+The integrated webcam test achieved a valid tracking
+rate of 22.11%, indicating that pose detection does
+not always provide sufficient joint measurements
+for exercise analysis.
+
+Further testing under improved camera positioning
+and body visibility is needed.
+
+### Integrated Recorded Video Testing
+
+The integrated application was tested using a
+recorded shoulder press video from the development
+dataset.
 
 | Metric | Result |
 |--------|--------|
-| Total frames processed | 467 |
-| Frames with detected pose | 459 |
-| Frames without detected pose | 8 |
-| Pose detection rate | 98.29% |
+| Processed Frames | 460 |
+| Pose Detection Rate | 100.00% |
+| Valid Tracking Rate | 100.00% |
+| Manual Repetition Count | 12 |
+| System Repetition Count | 11 |
+| Processing FPS | 29.34 |
+| Processing Time | 15.68 seconds |
+| Dataset Label | Good Form |
+| MLP Prediction | Bad Form |
+| Bad-form Score | 62.55% |
 
-The pose detection rate was calculated by dividing the
-number of frames with a detected pose by the total number
-of processed frames.
+The system successfully processed the complete video
+and generated an MLP prediction.
 
-This result only measures pose detection availability
-and does not represent posture classification accuracy
-or landmark localization accuracy.
+However, the predicted label did not match the
+original dataset label.
 
-### Joint Angle Unit Testing
+Feature sampling consistency between the integrated
+application and the training feature extraction
+procedure requires further verification.
 
-Unit tests were conducted to check if the joint angle
-calculation function produces the expected mathematical
-results.
+### Automated Unit Testing
 
-| Test Case | Expected Result | Status |
-|-----------|-----------------|--------|
-| Acute Angle | 45 degrees | ✅ Passed |
-| Right Angle | 90 degrees | ✅ Passed |
-| Straight Angle | 180 degrees | ✅ Passed |
-| Invalid Points | None | ✅ Passed |
+| Component | Passed Tests |
+|-----------|--------------|
+| 2D Joint Angle Calculator | 4/4 |
+| 3D Joint Angle Calculator | 6/6 |
+| Posture Classifier | 11/11 |
+| Posture Analyzer | 7/7 |
+| Repetition Counter | 15/15 |
+| Movement Analyzer | 10/10 |
+| **Total** | **53/53** |
 
-All four unit tests passed successfully in 0.001 seconds.
-These tests verify the mathematical calculation of angles
-but do not yet measure real-world joint angle accuracy.
+All 53 unit tests passed before the latest
+application integration changes.
 
+These tests verify individual software components
+but do not establish real-world classification
+accuracy.
 
-### Current Metrics
+### Evaluation Summary
 
 | Metric | Current Result |
 |--------|----------------|
-| Training Epochs Completed | 0 |
-| Training Loss | Pending |
-| Validation Loss | Pending |
-| Training Accuracy | Pending |
-| Validation Accuracy | Pending |
+| Validation Classification Accuracy | 62.50% |
+| Validation Precision | 62.50% |
+| Validation Recall | 62.50% |
+| Validation F1-score | 62.50% |
 | Preliminary Pose Detection Rate | 98.29% |
-| Joint Angle Unit Test Pass Rate | 100% (4/4) |
-| Posture Classification Accuracy | Pending |
-| Precision | Pending |
-| Recall | Pending |
-| F1-score | Pending |
-| Repetition Counting Accuracy | Pending |
-| Average FPS | Pending |
+| Development Repetition Count Agreement | 96.15% |
+| Development Video Processing FPS | 28.51 |
+| Integrated Webcam Processing FPS | 19.97 |
+| Automated Unit Tests | 53/53 |
+| Independent Classification Evaluation | Pending |
+| Independent Repetition Counting Evaluation | Pending |
 
-Training and validation metrics will be recorded once
-the MLP posture classification model has been trained.
+The selected MLP will be evaluated using the
+reserved testing dataset of 84 videos from seven
+participants.
 
-Posture classification and repetition counting metrics
-will be evaluated using the reserved testing dataset
-after their implementation is completed.
-
-Reference repetition counts will be manually verified
-if they are not provided in the original dataset.
-
-### Planned Evaluation
-
-The following evaluation metrics will be used to measure
-the performance of the completed system:
-
-| Metric | Purpose |
-|--------|---------|
-| Classification Accuracy | Measure the overall correctness of good and bad form predictions |
-| Precision | Measure the proportion of predicted bad form instances that are correctly classified |
-| Recall | Measure the proportion of actual bad form instances that are correctly detected |
-| F1-score | Measure the balance between precision and recall |
-| Confusion Matrix | Show correct and incorrect posture classifications |
-| Repetition Counting Accuracy | Compare the system's repetition count with the reference count |
-| Average FPS | Measure the real-time processing performance of the system |
-
-Posture classification will be evaluated at the video
-level using the original dataset labels. Repetition-level
-classification will require additional verified labels.
-
-The final evaluation is scheduled for December 12, 2026, with additional testing and verification on December 13, 2026.
+The trained model and preprocessing parameters
+will remain unchanged during independent evaluation.
 
 ## 3. Challenges Encountered & Solutions
 
-| Issue | Status | Resolution |
-|-------|--------|------------|
-| Python version compatibility | ✅ Fixed | Used Python 3.13 in a separate virtual environment |
-| Webcam access issues | ✅ Fixed | Checked webcam availability and tested video capture |
-| Large recorded video previews | ✅ Fixed | Resized the video preview while maintaining its aspect ratio |
-| Low landmark visibility | 🔄 Addressed | Added visibility checking and displayed N/A for unavailable angles |
-| Information covering the body | ✅ Fixed | Created a separate information panel for the measurements |
-| Multiple people in the background | ⏳ Ongoing | Configured the model to detect one pose and planned further testing |
-| Different camera angles | ⏳ Ongoing | Tested different camera positions for exercise analysis |
-| Screenshot overwriting | 🔄 Addressed | Added unique filenames using the current date and time |
-| Application window closing issue | 🔄 Addressed | Updated the window closing condition; further verification is needed |
-
-### Anticipated Challenges
-
-| Challenge | Status | Planned Solution |
-|-----------|--------|------------------|
-| Video-level posture labels | ⏳ Planned | Extract movement features from exercise sequences instead of labeling every individual frame |
-| Small training dataset | ⏳ Planned | Use a lightweight MLP model and early stopping to reduce overfitting |
-| Data leakage during training | ⏳ Planned | Maintain participant separation across training, validation, and testing sets |
-| Missing landmark measurements | ⏳ Planned | Apply visibility checking and handle missing features before model training |
-| Real-time classification delay | ⏳ Planned | Use short movement sequences and a lightweight classification model to minimize delays |
-| Incorrect repetition counting | ⏳ Planned | Develop and test exercise-specific repetition counting rules |
+| Issue | Status | Resolution or Mitigation |
+|-------|--------|--------------------------|
+| Python version compatibility | ✅ Fixed | Used Python 3.13 in a separate virtual environment to ensure compatibility with the required libraries. |
+| Webcam access issues | ✅ Fixed | Tested webcam availability and video capture configurations. |
+| Large video previews | ✅ Fixed | Resized video previews while maintaining their original aspect ratio. |
+| Information covering the body | ✅ Fixed | Created a separate information panel for joint angles, posture feedback, and repetition counts. |
+| Low landmark visibility | 🔄 Mitigated | Applied a landmark visibility threshold of 0.5 and excluded joint angles calculated from insufficiently visible landmarks to reduce unreliable measurements. |
+| Different camera angles | 🔄 Mitigated | Used estimated 3D world landmarks to incorporate depth information and evaluated classification performance across front, side, and diagonal camera views. |
+| Multiple people in the background | 🔄 Ongoing | Configured MediaPipe to detect one pose at a time, although correct target identification is not guaranteed. |
+| Low classification accuracy using 2D joint angles | 🔄 Mitigated | Transitioned from 2D image landmarks to estimated 3D world landmarks. Validation accuracy improved from 58.33% to 64.58% using the original training dataset and from 58.33% to 62.50% using the cleaned training dataset. |
+| Conflicting duplicate video labels | 🔄 Mitigated | Used SHA-256 file hashing to identify five duplicate video pairs with conflicting labels and excluded the ten affected training videos. |
+| Missing numerical features | 🔄 Mitigated | Applied median imputation using statistics calculated from the training dataset. |
+| Limited training dataset | 🔄 Mitigated | Used a lightweight MLP architecture and early stopping to reduce the risk of overfitting. |
+| Limited model generalization | 🔄 Ongoing | Evaluated eight model configurations, selected the model with the highest validation F1-score, and retained independent rule-based posture feedback. |
+| Incorrect repetition counting | 🔄 Mitigated | Conducted diagnostic testing and adjusted exercise-specific movement thresholds, reducing the combined counting error from 22 repetitions to one repetition on two development videos. |
+| Local TensorFlow dependency | ✅ Addressed | Exported the trained MLP model for NumPy-based inference without requiring TensorFlow in the local environment. |
+| Screenshot overwriting | ✅ Fixed | Generated unique screenshot filenames using timestamps. |
+| Application window closing issues | 🔄 Mitigated | Implemented keyboard exit controls and window visibility checking. |
+| Differences between live and training features | 🔄 Ongoing | Implemented rolling-window feature extraction for webcam classification and identified live MLP predictions as experimental. |
+| Recorded video feature sampling consistency | 🔄 Ongoing | Identified the need to verify consistency between the integrated application and the original training feature extraction procedure. |
+| Low webcam tracking availability | 🔄 Ongoing | Added tracking status indicators and identified the need for further testing under improved camera positioning and body visibility. |
 
 
 ## 4. Next Steps (Before Final Submission)
 
 - [x] Set up the project environment and required libraries.
 - [x] Download and prepare the exercise dataset.
-- [x] Divide the dataset into development and testing sets.
+- [x] Complete participant-based dataset splitting.
 - [x] Implement the pre-trained pose estimation model.
-- [x] Implement real-time joint angle calculation.
-- [x] Conduct initial pose detection and joint angle tests.
-- [ ] Complete preliminary pose detection evaluation (December 9, 2026).
-- [ ] Divide the development dataset into training and validation sets (December 9, 2026).
-- [ ] Extract body landmarks and joint angles from the exercise videos (December 9, 2026).
-- [ ] Prepare movement features for model training (December 9, 2026).
-- [ ] Develop and train the MLP posture classification model using Google Colab (December 9–10, 2026).
-- [ ] Validate the trained model and generate training curves (December 9–10, 2026).
-- [ ] Develop posture detection rules for bodyweight squats and standing dumbbell shoulder presses (December 10–11, 2026).
-- [ ] Implement automatic repetition counting (December 10–11, 2026).
-- [ ] Integrate the trained posture classification model (December 11, 2026).
-- [ ] Implement real-time posture feedback (December 11, 2026).
-- [ ] Integrate exercise selection into the application (December 11, 2026).
-- [ ] Evaluate posture classification accuracy using the reserved testing dataset (December 12, 2026).
-- [ ] Calculate precision, recall, and F1-score (December 12, 2026).
-- [ ] Generate a confusion matrix (December 12, 2026).
-- [ ] Evaluate repetition counting accuracy (December 12, 2026).
-- [ ] Conduct real-time performance testing (December 12, 2026).
-- [ ] Finalize the application interface (December 13, 2026).
-- [ ] Conduct final system testing and verification (December 13, 2026).
-- [ ] Record a short demonstration video showing the system's main features (December 13, 2026).
-- [ ] Write complete README.md with results (December 13, 2026).
+- [x] Implement 2D and 3D joint angle calculations.
+- [x] Complete preliminary pose detection evaluation.
+- [x] Extract numerical features from development videos.
+- [x] Identify and exclude conflicting duplicate training videos.
+- [x] Train the baseline MLP model.
+- [x] Compare eight model configurations.
+- [x] Complete model training and validation.
+- [x] Generate training curves and validation graphs.
+- [x] Select and export the final MLP model.
+- [x] Verify NumPy inference against Keras predictions.
+- [x] Implement exercise-specific posture analysis.
+- [x] Implement automatic repetition counting.
+- [x] Conduct repetition counting diagnostic experiments.
+- [x] Complete 53 automated unit tests.
+- [x] Integrate the trained posture classification model.
+- [x] Implement real-time posture feedback.
+- [x] Implement exercise selection and session reset controls.
+- [x] Implement webcam and recorded video modes.
+- [x] Conduct initial real-time performance testing.
+- [x] Implement the integrated application interface.
+- [x] Capture updated application screenshots.
+- [x] Organize screenshots and validation figures.
+- [ ] Complete verification of exercise selection and reset controls.
+- [ ] Verify recorded video feature sampling consistency.
+- [ ] Extract features from the reserved testing dataset.
+- [ ] Evaluate independent classification accuracy.
+- [ ] Calculate independent precision, recall, and F1-score.
+- [ ] Generate the independent testing confusion matrix.
+- [ ] Conduct independent repetition counting evaluation.
+- [ ] Complete final system testing and verification.
+- [ ] Commit and push the integrated application.
+- [ ] Record a five-minute demonstration video.
+- [ ] Write complete README.md with results.
+- [ ] Complete final project submission.
+
+### Updated Project Schedule
+
+| Phase | Status | Target Completion |
+|-------|--------|-------------------|
+| Phase 1 – Project Setup | ✅ Completed | December 8, 2026 |
+| Phase 2 – Dataset Preparation | ✅ Completed | December 8, 2026 |
+| Phase 3 – Pose Detection | ✅ Completed | December 8, 2026 |
+| Phase 4 – Joint Angle Calculation | ✅ Completed | December 8–13, 2026 |
+| Phase 5 – Feature Extraction | ✅ Completed | December 13, 2026 |
+| Phase 6 – Model Training and Validation | ✅ Completed | December 13, 2026 |
+| Phase 7 – Posture Analysis and Repetition Counting | ✅ Completed | December 13, 2026 |
+| Phase 8 – System Integration and Evaluation | 🔄 In Progress | December 14, 2026 |
+| Phase 9 – Final Testing and Documentation | ⏳ Pending | December 14, 2026 |
+
+The main application features have been successfully
+implemented, including pose detection, 3D joint angle
+calculation, posture classification, real-time feedback,
+and automatic repetition counting.
+
+The remaining activities focus on independent model evaluation, final system verification, documentation, and demonstration preparation.
+
+The project continues to follow its proposed objectives,
+with final implementation, independent evaluation, and documentation scheduled for completion on December 14, 2026.
