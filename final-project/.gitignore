@@ -1,0 +1,52 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Datasets
+dataset/
+data/
+*.zip
+*.mp4
+*.avi
+
+# Downloaded models
+*.task
+*.tflite
+
+# Environment variables
+.env
+
+# IDE settings
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Generated feature datasets
+results/*_features.csv
+results/*_features_failures.csv
+results/dataset_split.csv
+
+# Generated 3D feature datasets
+results/*_3d_features.csv
+results/*_3d_features_failures.csv
+
+# Dataset quality report
+results/duplicate_video_report.csv
+results/*_repetition_diagnostic.csv
+
+results/full_duplicate_video_report.csv
+
+results/repetition_test_samples.csv
+
+results/repetition_test_reference.csv
+
+results/repetition_test_details.csv
