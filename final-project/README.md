@@ -41,12 +41,16 @@ lightweight posture classification, and movement-based repetition counting
 into a single application, while identifying limitations in classification
 generalization and shoulder press repetition detection.
 
+The current application also summarizes rule-based warnings for completed
+movements within a session. This addition came after the reported evaluation.
+
 ## Table of Contents
 
 - [Introduction](#introduction)
 - [Related Work](#related-work)
 - [Methodology](#methodology)
 - [Experiments & Results](#experiments--results)
+- [Recorded demonstration](#recorded-demonstration)
 - [Discussion](#discussion)
 - [Ethical Considerations](#ethical-considerations)
 - [Conclusion](#conclusion)
@@ -244,17 +248,17 @@ the training dataset only.
 
 #### System Architecture
 
-Formly consists of five primary components:
+Formly shares one set of measurements across several tasks.
 
-1. Video capture and frame processing.
-2. Human pose estimation.
-3. Joint angle calculation and feature extraction.
-4. Posture analysis and classification.
-5. Movement stage detection and repetition counting.
+1. OpenCV reads frames. Pretrained MediaPipe estimates world landmarks before the webcam preview is mirrored.
+2. Formly calculates eight 3D joint angles. Frame-level rules check selected conditions while a separate movement analyzer tracks exercise stages.
+3. The counter confirms completed cycles. History stores distinct rule warnings for each cycle and updates the three session totals.
+4. The trained MLP receives 40 angle statistics. Webcam mode uses movement-aware rolling windows. Recorded-file mode scores an uninterrupted clip at playback completion.
+5. The persistent summary shows counts, warnings and frame coverage. Webcam sessions include processing speed. Only recorded-file summaries include a final model score.
 
 ![Formly System Architecture](images/system_architecture.png)
 
-*Figure 2. Overall system architecture of Formly.*
+*Figure 2. Original processing pipeline. The final application adds history and persistent summaries downstream of these components.*
 
 #### Pose Estimation
 
@@ -379,6 +383,38 @@ is completed.
 Consecutive stable frames are required before accepting
 movement stage transitions to reduce sensitivity to
 temporary landmark fluctuations.
+
+#### Session summary and repetition history
+
+The existing counter decides when a cycle completes. After a stable start,
+the logger begins on the first tracked departure from that position. It
+collects distinct warning messages through the confirmed return. A stable
+return before the target discards the attempt. Ten consecutive missing
+frames reset the counter's pending movement and discard pending warnings.
+Idle frames and ordinary coaching instructions do not produce entries.
+
+- **With posture warnings** (amber) means at least one observed knee or
+  elbow imbalance (left-right difference above 20°), or extended elbows
+  (at least 160°) with shoulder elevation below 150° during a press.
+  A detected warning takes precedence over missing data. The entry retains
+  both the original messages and a separate tracking sufficiency flag.
+- **Uncertain** (gray) means no warning was observed but a frame during
+  the active cycle lacked valid tracking, both knee measurements for a
+  squat, or both elbow and shoulder pairs for a press. Even one missing
+  required measurement prevents a clear assessment.
+- **No warnings detected** (green) means all required measurements were
+  available throughout the observed cycle and none of those rules fired.
+  This does not establish correct or safe technique.
+
+The panel shows three recent entries, newest first. The full in-memory
+session stores exercise, repetition number, status, messages and tracking
+sufficiency. Press **R** in either mode to clear the session. Switching
+exercises on webcam also clears it. Resetting a recorded clip skips its
+whole-video prediction. Exiting discards history.
+
+The classifier never grades or gates individual repetitions. The architecture
+figure depicts the original pipeline. History reads the counter and posture
+outputs downstream without feeding back into either.
 
 #### Hyperparameters
 
@@ -789,47 +825,60 @@ for classification or repetition counting accuracy.
 | Repetition counting | 15 |
 | **Total** | **53** |
 
-All 53 unit tests passed.
+The original suite contained 53 tests. The final suite also covers history
+(16), live inference and compatibility (20), recorded summaries (6) and
+webcam summaries (2). All **97 regression tests passed**. They check software
+behavior and do not measure exercise assessment accuracy.
 
-Additional verification included dependency checks,
-Python compilation, application execution, exercise
-switching, session reset, and screenshot functionality.
+### Recorded demonstration
 
-### Demo
+Both clips are screen recordings of **webcam mode**. The recordings show
+the application in use and are separate from the independent evaluation.
+The screenshots capture intermediate states. The table uses the final
+summary visible at the end of each recording.
 
-Formly provides an integrated interface displaying:
+| Final webcam summary | Bodyweight squat | Standing shoulder press |
+|---|---:|---:|
+| Repetitions counted by Formly | 11 | 13 |
+| No warnings detected | 5 | 8 |
+| With posture warnings | 5 | 5 |
+| Uncertain | 1 | 0 |
+| Pose detection rate | 100.00% | 100.00% |
+| Valid tracking rate | 98.19% | 100.00% |
+| Processing FPS | 18.23 | 17.82 |
 
-- Live or recorded exercise footage.
-- Detected body landmarks.
-- Selected exercise.
-- Repetition count.
-- Current movement stage.
-- Rule-based posture feedback.
-- Joint angle measurements.
-- Experimental MLP classification.
-- Processing speed.
+These totals describe the counter's output. There is no independent
+repetition-level annotation for these demonstrations. An entry without a
+warning means only that the supported rules found no issue with the available
+measurements. Neither frame coverage metric measures classification accuracy.
 
-#### Bodyweight Squat — Webcam Mode
+#### Bodyweight squat
 
-![Squat Webcam Demonstration](images/formly_squat_webcam.png)
+![Formly at the bottom of a squat with six completed cycles](../images/Squat.png)
 
-*Figure 20. Real-time bodyweight squat monitoring using webcam input.*
+*Figure 20. Six repetitions had been counted. The live window showed Good Form
+with a 35.4% Bad Form score. Five earlier repetitions carried warnings.*
 
-#### Standing Dumbbell Shoulder Press — Webcam Mode
+[Watch the Bodyweight Squat Demonstration on Google Drive](https://drive.google.com/file/d/169Z9v3E8ukBU1doYIoe5npodiZ-sZQZi/view?usp=drive_link)
 
-![Shoulder Press Webcam Demonstration](images/formly_shoulder_webcam.png)
+In the recording, the rolling label changes from Good Form to Bad
+Form. The final summary shows 11 counted cycles, including one uncertain entry.
 
-*Figure 21. Real-time standing dumbbell shoulder press monitoring using webcam input.*
+#### Standing shoulder press
 
-#### Recorded Video Analysis
+![Formly at the starting position with seven completed presses](../images/Shoulder_Press.png)
 
-![Recorded Shoulder Press Demonstration](images/formly_shoulder_recorded.png)
+*Figure 21. Seven presses had been counted. The live window showed Good Form
+with a 44.3% Bad Form score. Five entries had no warning and two had warnings.*
 
-*Figure 22. Shoulder press analysis using a recorded exercise video from the multi-view exercise dataset [3], with pose landmark and application interface overlays.*
+[Watch the Standing Shoulder Press Demonstration on Google Drive](https://drive.google.com/file/d/13oqzQ4qdwx5b3DhbMaNauxmPggrBaI3v/view?usp=drive_link)
 
-<!--
-Add the final demonstration GIF and video after recording:
--->
+In the recording, the label changes from Good Form to Bad Form
+and back. The counter finishes at 13. Neither webcam summary assigns an
+overall form label.
+
+The [presentation](../docs/index.html#demo) streams each demonstration from Google Drive.
+Use **Open in Google Drive** if embedded playback is unavailable. Playback does not rerun the classifier.
 
 ## Discussion
 
@@ -848,9 +897,14 @@ Add the final demonstration GIF and video after recording:
   auditing were performed to reduce dataset leakage.
 - The system achieved 91.86% squat repetition count agreement
   on the selected held-out recordings.
-- All 53 software unit tests passed.
+- All 97 final software tests passed.
 
 ### Limitations
+
+- The session log has no independently measured per-repetition accuracy.
+  A brief tracking error may trigger a warning, and missed cycles have
+  no entry. Original classification and count metrics do not assess this feature.
+
 
 - The dataset contains a limited number of participant
   identifiers.
@@ -936,6 +990,97 @@ conditions.
 Therefore, live MLP predictions are presented as experimental
 supplementary information rather than definitive posture
 assessments.
+
+#### Phase 11 · Webcam prediction availability
+
+This application update addresses idle frames and incomplete poses. It
+does not change the trained model or the earlier independent evaluation.
+The interface reports the state of the current window.
+
+| State | Meaning |
+|---|---|
+| Waiting for exercise movement | Start in Standing or Starting, then begin the exercise. |
+| Collecting movement data | Movement began but the window is still filling. |
+| Insufficient movement data | Tracking or coverage is inadequate, or sampling is too sparse. |
+| Good Form / Bad Form | The existing classifier scored an eligible window at its original 0.50 threshold. |
+
+**Movement and freshness.** After the counter recognizes a stable start,
+collection begins on a sampled departure with at least 10° of knee flexion
+or increased shoulder elevation relative to the last sampled starting
+position. This small change helps ignore boundary jitter. It is an
+inference heuristic, not a new counting threshold. Up to half a second
+of starting context is retained, along with holds, targets and returns.
+Partial movements can qualify without completing a repetition.
+
+The window expires after three seconds without another 10° change in
+either direction, allowing brief pauses while limiting idle carryover.
+A frame gap of at least one second, loss of the counter's starting state,
+R or an exercise switch also clears the window. After a long hold, return
+to the start and move again. Pose noise can mimic movement and very slow
+movements can time out.
+
+**Coverage.** The application targets 10 samples per second and skips missed
+slots. It keeps at most 100 samples younger than ten seconds. To score:
+
+- Both knees and hips for squats, or both elbows and shoulders for presses,
+  must be available together on the current frame and on at least 50
+  samples covering at least 80% of the window.
+- Each of the other four angles must appear in at least half the samples.
+  This preserves context for all 40 inputs while tolerating more gaps away
+  from the exercise joints. The stricter simultaneous requirement limits
+  reliance on one-sided measurements. Side views can lose eligibility.
+- The first 50 samples take about five seconds at the target rate.
+  Scores refresh approximately once per second while eligible. A loss of
+  eligibility clears the displayed prediction immediately. Recovery requires
+  a fresh score. The checks do not inspect either class probability.
+
+These are engineering safeguards, not validated cutoffs. Webcam pose
+estimation now uses unmirrored frames. Only the finished video and skeleton
+are reflected, leaving anatomical labels intact. This can change pose
+estimates, counts and warnings even with identical downstream rules.
+The counter, feedback and history continue operating without an MLP score.
+
+**Comparison with training.** Offline extraction samples frames before pose
+estimation. The application estimates poses on every processed frame and
+then samples angles. The webcam summarizes recent movement. Recorded mode
+still summarizes the entire uninterrupted clip at the end. Both paths use
+the original eight angles, five statistics, feature order, training medians,
+scaler and class mapping. The live gate has no independently measured
+classification accuracy.
+
+**Supplementary replay check.** We used the first available cleaned training
+clip for each exercise, form label and view combination (12 clips). Both
+pipelines replayed 5,646 frames on the video clock. The comparison sampled
+the displayed decision at one-second intervals including time zero.
+
+| Display checks | Previous webcam path | Phase 11 |
+|---|---:|---:|
+| Good Form | 138 | 135 |
+| Bad Form | 165 | 62 |
+| Unavailable | 81 | 187 |
+| Total | 384 | 384 |
+
+All four side views remained unavailable under the new gate. The original
+and refined orientations gave equal repetition totals on six clips and
+equal status totals on two. Replaying identical landmark-derived inputs
+through the counter and history reproduced the same entries. Mirroring
+before pose estimation can change the underlying measurements. There were
+no manual count references in this comparison. These training clips,
+overlapping windows and changes in availability cannot demonstrate an
+accuracy improvement.
+
+#### Webcam session summary
+
+Press **Q** or **Esc** to finish the exercise and review repetition totals,
+warning categories, pose detection rate, valid tracking rate and processing
+FPS. Press **Q** or **Esc** again to exit.
+
+Formly explored full-session webcam classification and discontinued it
+because aggregating an entire session could give an assessment inconsistent
+with the live rolling window. Webcam mode now runs only the experimental
+movement-aware rolling classifier. Both predicted labels remain visible
+during exercise. Only uninterrupted recorded videos receive a final
+full-video prediction and Bad-form score.
 
 ## Ethical Considerations
 
@@ -1161,13 +1306,15 @@ Additional model information is available in
 
 #### Webcam Mode
 
-Run the default squat exercise:
+Run bodyweight squat monitoring with the webcam.
 
 ```powershell
-python main.py
+python main.py --exercise squat
 ```
 
-Run shoulder press monitoring:
+Squat is the default exercise, so `python main.py` also works.
+
+Run standing shoulder press monitoring with the webcam.
 
 ```powershell
 python main.py --exercise shoulder
@@ -1202,10 +1349,9 @@ the whole-video MLP classification in the terminal summary.
 |---|---|
 | 1 | Select bodyweight squat |
 | 2 | Select standing shoulder press |
-| R | Reset the current session |
+| R | Reset the current session and history |
 | S | Start a five-second screenshot countdown |
-| Q | Exit the application |
-| ESC | Exit the application |
+| Q or ESC | Finish webcam capture and show the summary, stop recorded playback early, or close an open summary |
 
 Exercise switching is available in webcam mode.
 
@@ -1238,6 +1384,8 @@ CSC173-DeepCV-Ybanez/
 |   |-- posture_analyzer.py
 |   |-- movement_analyzer.py
 |   |-- repetition_counter.py
+|   |-- repetition_history.py
+|   |-- live_inference.py
 |   |-- posture_classifier.py
 |
 |-- models/
@@ -1289,3 +1437,5 @@ https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
 https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html
 
 ## GitHub Pages
+
+The [presentation source](../docs/index.html) is prepared for GitHub Pages.

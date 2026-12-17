@@ -1,17 +1,21 @@
 import argparse
+from turtle import clear
 import cv2
 import time
 import math
 import numpy as np
 
-from collections import deque
 from datetime import datetime
 from pathlib import Path
 
+from src.live_inference import FeatureBuffer, LiveInference, JOINTS, SAMPLE_FPS
 from src.pose_detector import PoseDetector
 from src.posture_analyzer import PostureAnalyzer
 from src.movement_analyzer import MovementAnalyzer, STABLE_FRAMES
 from src.repetition_counter import RepetitionCounter
+from src.repetition_history import (
+    RepetitionHistory, CLEAR, WARNED, UNCERTAIN, WARNING_LABELS
+)
 from src.posture_classifier import PostureClassifier
 
 
@@ -23,23 +27,6 @@ EXERCISES = {
     "squat": "Bodyweight Squat",
     "shoulder": "Standing Shoulder Press"
 }
-
-# Joint names
-JOINTS = [
-    "left_knee",
-    "right_knee",
-    "left_hip",
-    "right_hip",
-    "left_elbow",
-    "right_elbow",
-    "left_shoulder",
-    "right_shoulder"
-]
-
-# Feature extraction settings
-SAMPLE_FPS = 10
-WINDOW_SECONDS = 10
-MIN_SAMPLES = 50
 
 # Interface colors in BGR format
 BACKGROUND = (35, 30, 40)
@@ -53,101 +40,11 @@ DIVIDER = (90, 80, 100)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 
 
-# Store joint angles for MLP classification
-class FeatureBuffer:
-
-    def __init__(self, max_samples=None):
-
-        self.max_samples = max_samples
-        self.reset()
-
-    def reset(self):
-
-        self.samples = {
-            joint: deque(maxlen=self.max_samples)
-            for joint in JOINTS
-        }
-
-        self.sample_count = 0
-
-    def add(self, angles):
-
-        for joint in JOINTS:
-
-            angle = angles.get(joint)
-
-            if angle is None or not np.isfinite(angle):
-                angle = np.nan
-
-            self.samples[joint].append(angle)
-
-        self.sample_count += 1
-
-    def get_features(self):
-
-        features = {}
-
-        for joint in JOINTS:
-
-            values = np.asarray(
-                self.samples[joint],
-                dtype=float
-            )
-
-            # Remove missing joint angles
-            values = values[np.isfinite(values)]
-
-            if len(values) == 0:
-
-                statistics = {
-                    "min": np.nan,
-                    "max": np.nan,
-                    "mean": np.nan,
-                    "std": np.nan,
-                    "range": np.nan
-                }
-
-            else:
-
-                statistics = {
-                    "min": np.min(values),
-                    "max": np.max(values),
-                    "mean": np.mean(values),
-                    "std": np.std(values),
-                    "range": np.max(values) - np.min(values)
-                }
-
-            for name, value in statistics.items():
-
-                features[f"{joint}_{name}"] = value
-
-        return features
-
-    @property
-    def valid_sample_count(self):
-
-        # Count samples containing usable joint angles
-        return sum(
-            any(np.isfinite(value) for value in sample)
-            for sample in zip(*self.samples.values())
-        )
-
-    def classify(self, classifier):
-
-        # Require enough usable samples for live predictions
-        if self.max_samples is not None:
-            if self.valid_sample_count < MIN_SAMPLES:
-                return None
-
-        features = self.get_features()
-
-        if not any(
-            np.isfinite(value)
-            for value in features.values()
-        ):
-            return None
-
-        return classifier.classify(features)
+def detect_and_draw(detector, frame, timestamp_ms, video_mode):
+    # Keep anatomy in camera coordinates. Reflect the finished overlay as one image.
+    result = detector.detect(frame, timestamp_ms)
+    overlay = detector.draw_landmarks(frame, result)
+    return result, overlay if video_mode else cv2.flip(overlay, 1)
 
 
 # Resize frames before pose detection
@@ -246,7 +143,7 @@ def create_panel(
     rep_result,
     feedback_status,
     prediction,
-    sample_count,
+    live,
     video_mode
 ):
 
@@ -362,7 +259,7 @@ def create_panel(
     mlp_title = (
         "MLP - FULL VIDEO AT END"
         if video_mode
-        else "MLP - EXPERIMENTAL LIVE"
+        else "MLP - EXPERIMENTAL LIVE WINDOW"
     )
 
     draw_text(
@@ -378,26 +275,12 @@ def create_panel(
             20, 440, 0.5, LAVENDER
         )
 
-    elif not analysis["tracking_valid"]:
-
-        draw_text(
-            panel, "Tracking unavailable",
-            20, 440, 0.55, YELLOW
-        )
-
     elif prediction is None:
-
-        draw_text(
-            panel, "Collecting movement data...",
-            20, 440, 0.5, LAVENDER
-        )
-
-        draw_text(
-            panel,
-            f"Samples: {min(sample_count, MIN_SAMPLES)}"
-            f" / {MIN_SAMPLES}",
-            20, 465, 0.45, GRAY
-        )
+        color = YELLOW if live.status == live.INSUFFICIENT else LAVENDER
+        draw_text(panel, live.status, 20, 440, 0.55, color)
+        if live.status != live.WAITING:
+            draw_text(panel, f"Bilateral samples: {live.covered} / {len(live.samples)}",
+                      20, 465, 0.45, GRAY)
 
     else:
 
@@ -482,11 +365,109 @@ def create_panel(
     )
 
     draw_text(
-        panel, "Q / ESC: Exit",
+        panel, "Q / ESC: Exit" if video_mode else "Q / ESC: Finish and view summary",
         20, 800, 0.45, GRAY
     )
 
     return panel
+
+
+def session_panel(width, history):
+    """Separate strip below the feed and controls, newest three cycles first."""
+    panel = np.full((164, width, 3), BACKGROUND, dtype=np.uint8)
+    draw_divider(panel, 1)
+    colors = {CLEAR: GREEN, WARNED: (75, 190, 255), UNCERTAIN: GRAY}
+    draw_text(panel, "SESSION SUMMARY", 20, 33, 0.58, LAVENDER, 2)
+    draw_text(panel, f"Total: {len(history.entries)}", 225, 33, 0.54)
+    for row, (status, color) in enumerate(colors.items()):
+        draw_text(panel, f"{history.counts[status]}   {status}",
+                  20, 70 + row * 35, 0.55, color)
+
+    x = 345
+    cv2.line(panel, (x - 20, 18), (x - 20, 146), DIVIDER, 1)
+    draw_text(panel, "REPETITION HISTORY", x, 33, 0.58, LAVENDER, 2)
+    if not history.entries:
+        draw_text(panel, "No completed repetitions yet", x, 76, 0.55, GRAY)
+    for row, entry in enumerate(reversed(history.entries[-3:])):
+        label = f"#{entry.number}   {entry.status}"
+        if entry.warnings:
+            label += " - " + ", ".join(WARNING_LABELS[w] for w in entry.warnings)
+        elif not entry.tracking_sufficient:
+            label += " - Limited tracking"
+        length = cv2.getTextSize(label, FONT, 0.55, 1)[0][0]
+        scale = 0.55 * min(1, (width - x - 20) / length)
+        draw_text(panel, label, x, 70 + row * 35, scale, colors[entry.status])
+    return panel
+
+
+def frame_rates(total, detected, valid):
+    if not total:
+        return 0.0, 0.0
+    return detected / total * 100, valid / total * 100
+
+
+def video_summary(exercise, history, prediction, rates, complete, *, webcam_stats=None):
+    """Render the frozen session using the same result as the terminal."""
+    panel = np.full((620, 960, 3), BACKGROUND, dtype=np.uint8)
+    draw_text(panel, "Formly", 36, 54, 1.1, LAVENDER, 2)
+    webcam = webcam_stats is not None
+    title = "WEBCAM  /  SESSION SUMMARY" if webcam else "RECORDED VIDEO  /  SESSION SUMMARY"
+    draw_text(panel, title, 485, 49, 0.62, GRAY)
+    draw_divider(panel, 80)
+    draw_text(panel, EXERCISES[exercise], 36, 132, 1.0, WHITE, 2)
+    draw_text(panel, "Total repetitions", 666, 116, 0.6, GRAY)
+    draw_text(panel, len(history.entries), 666, 162, 1.2, WHITE, 2)
+
+    cv2.rectangle(panel, (26, 189), (934, 312), (58, 43, 63), -1)
+    if webcam:
+        elapsed, fps = webcam_stats
+        draw_text(panel, "SESSION TIME", 48, 227, 0.59, LAVENDER)
+        draw_text(panel, f"{elapsed:.2f} s", 48, 282, 1.0, WHITE, 2)
+        draw_text(panel, "PROCESSING FPS", 666, 227, 0.59, LAVENDER)
+        draw_text(panel, f"{fps:.2f}", 666, 282, 1.0, WHITE, 2)
+    else:
+        draw_text(panel, "FINAL FULL-VIDEO MLP CLASSIFICATION", 48, 227, 0.59, LAVENDER)
+        draw_text(panel, "BAD-FORM SCORE", 666, 227, 0.59, LAVENDER)
+        if prediction is not None:
+            label = prediction["label"]
+            color = GREEN if label == "Good Form" else YELLOW
+            score = f"{prediction['bad_form_probability']:.2%}"
+        else:
+            label = "Insufficient pose data" if complete else "Skipped after reset"
+            color, score = GRAY, "N/A"
+        draw_text(panel, label, 48, 282, 1.0, color, 2)
+        draw_text(panel, score, 666, 282, 1.0, WHITE, 2)
+
+    draw_text(panel, "REPETITION HISTORY", 36, 363, 0.59, LAVENDER)
+    draw_text(panel, "FRAME COVERAGE", 524, 363, 0.59, LAVENDER)
+    for i, (status, color) in enumerate(((CLEAR, GREEN), (WARNED, (75, 190, 255)),
+                                         (UNCERTAIN, GRAY))):
+        y = 408 + i * 44
+        draw_text(panel, status, 36, y, 0.66, color)
+        draw_text(panel, history.counts[status], 385, y, 0.66, color, 2)
+    for i, name in enumerate(("Pose detection rate", "Valid tracking rate")):
+        y = 408 + i * 44
+        draw_text(panel, name, 524, y, 0.66, WHITE)
+        draw_text(panel, f"{rates[i]:.2f}%", 807, y, 0.66, WHITE, 2)
+    if not complete:
+        draw_text(panel, "Statistics since reset", 524, 496, 0.6, GRAY)
+    draw_divider(panel, 541)
+    footer = "Session complete" if webcam else "Playback complete"
+    draw_text(panel, footer, 36, 587, 0.63, GRAY)
+    draw_text(panel, "Q / ESC   Exit", 738, 587, 0.68, LAVENDER, 2)
+    return panel
+
+
+def show_video_summary(panel):
+    cv2.imshow("Formly", panel)
+    while True:
+        if cv2.waitKey(30) & 0xFF in (ord("q"), ord("Q"), 27):
+            return
+        try:
+            if cv2.getWindowProperty("Formly", cv2.WND_PROP_VISIBLE) < 1:
+                return
+        except cv2.error:
+            return
 
 
 # Print the final session results
@@ -497,23 +478,11 @@ def print_summary(
     detected_frames,
     valid_frames,
     elapsed,
+    processing_fps,
     prediction=None
 ):
 
-    detection_rate = (
-        detected_frames / total_frames * 100
-        if total_frames else 0
-    )
-
-    tracking_rate = (
-        valid_frames / total_frames * 100
-        if total_frames else 0
-    )
-
-    processing_fps = (
-        total_frames / elapsed
-        if elapsed > 0 else 0
-    )
+    detection_rate, tracking_rate = frame_rates(total_frames, detected_frames, valid_frames)
 
     print("\nFORMLY SESSION SUMMARY")
     print("-" * 45)
@@ -529,9 +498,7 @@ def print_summary(
     print(f"Session time: {elapsed:.2f}s")
 
     if prediction is not None:
-
         print(f"MLP prediction: {prediction['label']}")
-
         score = prediction["bad_form_probability"]
 
         print(f"Bad-form score: {score * 100:.2f}%")
@@ -594,21 +561,16 @@ def main():
         analyzer = PostureAnalyzer()
         movement_analyzer = MovementAnalyzer()
         classifier = PostureClassifier()
+        history = RepetitionHistory()
 
         counter = RepetitionCounter(
             exercise=exercise,
             stable_frames=STABLE_FRAMES[exercise]
         )
 
-        # Full-video features for recorded videos
-        # Rolling features for experimental webcam use
-        feature_buffer = FeatureBuffer(
-            max_samples=(
-                None
-                if video_mode
-                else SAMPLE_FPS * WINDOW_SECONDS
-            )
-        )
+        feature_buffer = FeatureBuffer() if video_mode else None
+        live = LiveInference(exercise)
+        finished_webcam = False
 
         prediction = None
 
@@ -619,7 +581,6 @@ def main():
 
         last_timestamp = -1
         next_sample_time = 0.0
-        last_prediction_time = -1
 
         total_frames = 0
         detected_frames = 0
@@ -653,7 +614,7 @@ def main():
 
         print("R: Reset session")
         print("S: Capture screenshot")
-        print("Q or ESC: Exit")
+        print("Q or ESC: Exit" if video_mode else "Q or ESC: Finish and view summary")
 
         while True:
 
@@ -673,11 +634,6 @@ def main():
                 break
 
             current_time = time.perf_counter()
-
-            # Mirror webcam frames only
-            if not video_mode:
-
-                frame = cv2.flip(frame, 1)
 
             # Match the training image size
             frame = resize_frame(frame)
@@ -710,13 +666,7 @@ def main():
             previous_time = current_time
 
             # Detect body landmarks
-            result = detector.detect(
-                frame, timestamp_ms
-            )
-
-            frame = detector.draw_landmarks(
-                frame, result
-            )
+            result, frame = detect_and_draw(detector, frame, timestamp_ms, video_mode)
 
             pose_detected = bool(
                 result.pose_landmarks
@@ -741,6 +691,7 @@ def main():
 
             # Update repetition counter
             rep_result = counter.update(movement)
+            history.observe(counter, movement, analysis, rep_result)
 
             if rep_result["rep_completed"]:
 
@@ -784,9 +735,10 @@ def main():
                 valid_frames += 1
 
             # Sample features using scheduled intervals
-            if source_time + 1e-9 >= next_sample_time:
-
-                feature_buffer.add(analysis["angles"])
+            sampled = source_time + 1e-9 >= next_sample_time
+            if sampled:
+                if video_mode:
+                    feature_buffer.add(analysis["angles"])
 
                 next_sample_time += sample_interval
 
@@ -794,24 +746,10 @@ def main():
                 while next_sample_time <= source_time + 1e-9:
                     next_sample_time += sample_interval
 
-            # Update experimental live classification
             if not video_mode:
-
-                if not analysis["tracking_valid"]:
-
-                    prediction = None
-
-                elif (
-                    last_prediction_time < 0
-                    or source_time - last_prediction_time
-                    >= 1.0
-                ):
-
-                    prediction = feature_buffer.classify(
-                        classifier
-                    )
-
-                    last_prediction_time = source_time
+                prediction = live.update(
+                    source_time, sampled, analysis, movement, rep_result, classifier
+                )
 
             # Resize the preview without stretching it
             height, width = frame.shape[:2]
@@ -838,13 +776,23 @@ def main():
                 rep_result,
                 feedback_status,
                 prediction,
-                feature_buffer.valid_sample_count,
+                live,
                 video_mode
             )
 
             display_frame = np.hstack(
                 (frame, panel)
             )
+            # Pad unusually narrow portrait feeds instead of covering the video.
+            padding = max(0, 860 - display_frame.shape[1])
+            if padding:
+                display_frame = cv2.copyMakeBorder(
+                    display_frame, 0, 0, 0, padding, cv2.BORDER_CONSTANT,
+                    value=BACKGROUND
+                )
+            display_frame = np.vstack((
+                display_frame, session_panel(display_frame.shape[1], history)
+            ))
 
             # Screenshot countdown
             if screenshot_time is not None:
@@ -913,9 +861,9 @@ def main():
 
             key = cv2.waitKey(1) & 0xFF
 
-            # Exit the application
+            # Webcam sessions finish here. Recorded playback stops early.
             if key in (ord("q"), ord("Q"), 27):
-
+                finished_webcam = not video_mode
                 break
 
             # Detect window closing
@@ -958,11 +906,14 @@ def main():
                     stable_frames=STABLE_FRAMES[exercise]
                 )
 
-                feature_buffer.reset()
+                if video_mode:
+                    feature_buffer.reset()
+                else:
+                    live = LiveInference(exercise)
+                history.reset()
 
                 prediction = None
                 next_sample_time = source_time + sample_interval
-                last_prediction_time = -1
                 screenshot_time = None
 
                 total_frames = 0
@@ -990,15 +941,10 @@ def main():
 
                     print("Screenshot countdown started!")
 
-        # Classify the complete recorded video
+        # Never substitute the last rolling score for a final classification.
         final_prediction = None
 
-        if (
-            video_mode
-            and reached_end
-            and full_video_session
-        ):
-
+        if video_mode and reached_end and full_video_session:
             final_prediction = feature_buffer.classify(
                 classifier
             )
@@ -1015,6 +961,7 @@ def main():
             time.perf_counter() - session_start
         )
 
+        fps = total_frames / session_elapsed if session_elapsed > 0 else 0
         print_summary(
             exercise,
             counter,
@@ -1022,8 +969,19 @@ def main():
             detected_frames,
             valid_frames,
             session_elapsed,
+            fps,
             final_prediction
         )
+        for status in (CLEAR, WARNED, UNCERTAIN):
+            print(f"{status}: {history.counts[status]}")
+
+        if finished_webcam or (video_mode and reached_end):
+            cap.release()
+            rates = frame_rates(total_frames, detected_frames, valid_frames)
+            show_video_summary(video_summary(
+                exercise, history, final_prediction, rates, full_video_session,
+                webcam_stats=(session_elapsed, fps) if finished_webcam else None
+            ))
 
     except KeyboardInterrupt:
 
