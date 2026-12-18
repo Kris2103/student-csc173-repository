@@ -50,7 +50,7 @@ movements within a session. This addition came after the reported evaluation.
 - [Related Work](#related-work)
 - [Methodology](#methodology)
 - [Experiments & Results](#experiments--results)
-- [Recorded demonstration](#recorded-demonstration)
+  - [Demo](#demo)
 - [Discussion](#discussion)
 - [Ethical Considerations](#ethical-considerations)
 - [Conclusion](#conclusion)
@@ -830,7 +830,9 @@ The original suite contained 53 tests. The final suite also covers history
 webcam summaries (2). All **97 regression tests passed**. They check software
 behavior and do not measure exercise assessment accuracy.
 
-### Recorded demonstration
+### Demo
+
+[Watch the Formly Final Presentation and Demonstration](https://drive.google.com/file/d/1lLX2TaD-fcrYWLFT4HOddo7fMGiLEV46/view?usp=sharing)
 
 Both clips are screen recordings of **webcam mode**. The recordings show
 the application in use and are separate from the independent evaluation.
