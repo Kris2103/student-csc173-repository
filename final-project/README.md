@@ -1438,4 +1438,4 @@ https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html
 
 ## GitHub Pages
 
-The [presentation source](../docs/index.html) is prepared for GitHub Pages.
+[View Formly Presentation — GitHub Pages](https://kris2103.github.io/student-csc173-repository/)
