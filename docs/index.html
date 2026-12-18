@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formly · Real-Time Exercise Posture Detection</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script defer src="assets/js/script.js"></script></head>
+<body>
+<main aria-label="Formly presentation">
+<header><strong>Formly</strong><span id="topic"></span><span>CSC173 &nbsp; / &nbsp; Intelligent Systems</span></header>
+<section id="title" data-topic="Final project">
+<div class="cover">
+<h1>Formly</h1><h2>Real-Time Exercise<br>Posture Detection</h2>
+<p><b>Kristelle Marie M. Ybanez</b> &nbsp; 2022-1242<br>Mindanao State University – Iligan Institute of Technology<br>First semester · AY 2026–2027</p>
+</div>
+<svg viewBox="0 0 520 520" role="img" aria-label="Side view of a squat with hip, knee and ankle landmarks">
+<circle cx="260" cy="260" r="247" fill="#e0d5fb"/>
+<path d="M150 326L359 302 307 455" fill="none" stroke="#a68adf" stroke-width="62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-52 -6)"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M229 154L78 176" stroke="#a68adf" stroke-width="42"/>
+<path d="M154 326L230 154" stroke="#54328d" stroke-width="102"/>
+<path d="M154 326L359 302 307 455 381 455" stroke="#54328d" stroke-width="64"/>
+<path d="M230 154L350 167 465 167" stroke="#7048b8" stroke-width="44"/>
+<path d="M248 104L230 154 154 326 359 302 307 455 381 455M230 154L350 167 465 167" stroke="#fff" stroke-width="4"/>
+<path d="M281 311A78 78 0 0 0 334 376" stroke="#fff" stroke-width="4" stroke-dasharray="6 8"/>
+</g><circle cx="258" cy="76" r="51" fill="#54328d"/>
+<g fill="white" stroke="#8960d2" stroke-width="5">
+<circle cx="230" cy="154" r="11"/><circle cx="350" cy="167" r="11"/><circle cx="465" cy="167" r="11"/><circle cx="154" cy="326" r="11"/><circle cx="359" cy="302" r="11"/><circle cx="307" cy="455" r="11"/></g></svg>
+</section>
+<section id="background" data-topic="Research background">
+<h2>What does a repetition tell us?</h2>
+<div class="pair"><div>
+<p class="lead">Two squats can count equally, even if the knees bend unevenly.</p>
+<p>Someone exercising alone has a limited view of their own movement.</p>
+<p>Can one camera help distinguish movement completion from form quality?</p></div>
+<img src="assets/images/pose_detection.png" alt="MediaPipe landmarks on a webcam frame"></div>
+</section>
+<section id="objectives" data-topic="Research objectives"><h2>Three questions about movement</h2>
+<div class="rows">
+<p><b>01 &nbsp; Track</b>Can one camera estimate joint angles for squats and shoulder presses?</p>
+<p><b>02 &nbsp; Classify</b>How well can a neural network reproduce the form labels on unseen videos?</p>
+<p><b>03 &nbsp; Count</b>How closely do completed movement cycles match a human observer’s counts?</p></div>
+</section>
+<section id="related" data-topic="Related work"><h2>From body landmarks to exercise feedback</h2>
+<div class="rows">
+<p><b>Pose tracking<small>Bazarevsky et al. [2]</small></b>BlazePose estimates body landmarks on a device in real time.</p>
+<p><b>Posture monitoring<small>Kumaresan &amp; Asmawi [1]</small></b>MediaPipe and Python support feedback during exercise.</p>
+<p><b>Multi-view data<small>Prashanth et al. [3]</small></b>Good Form and Bad Form labels allow comparisons across exercises and camera views.</p></div></section>
+<section id="dataset" data-topic="Dataset"><h2>300 videos from 25 participant IDs</h2>
+<div class="pair wide"><div><p>150 squats and 150 shoulder presses<br>150 videos per form label<br>100 per view · front, side and diagonal</p>
+<table><thead><tr><th>Split</th><th>IDs</th><th>Original</th><th>Retained</th></tr></thead><tbody>
+<tr><th>Training</th><td>14</td><td>168</td><td>158</td></tr><tr><th>Validation</th><td>4</td><td>48</td><td>48</td></tr><tr><th>Testing</th><td>7</td><td>84</td><td>81</td></tr></tbody></table>
+<p><b>287 videos remained</b> after duplicate checks.</p></div>
+<figure><img src="assets/images/dataset_sample.png" alt="Side-view squat and front-view press examples by form label"><figcaption>Prashanth et al. [3] · CC BY 4.0</figcaption></figure></div></section>
+<section id="architecture" data-topic="System architecture"><h2>One pose estimate, three outputs</h2>
+<div class="flow"><span>OpenCV frames</span> → <span>MediaPipe landmarks</span> → <span>3D joint angles</span></div>
+<div class="branches">
+<div><h3>Posture rules</h3>Check depth, extension and symmetry.<b>Frame feedback</b></div>
+<div><h3>Movement stages</h3>Track a complete cycle and log warnings.<b>Count and history</b></div>
+<div><h3>Neural network</h3>Summarize angles over a clip or live window.<b>Form prediction</b></div></div>
+<a href="assets/images/system_architecture.png">Detailed architecture ↗</a></section>
+<section id="features" data-topic="Pose estimation and feature extraction"><h2>Eight angles become 40 features</h2>
+<div class="pair"><div>
+<p><b>Per frame</b><br>Measure angles at both knees, hips, elbows and shoulders using three landmarks per angle.</p>
+<p><b>Per video</b><br>Minimum, maximum, mean, standard deviation and range for each angle.</p>
+<p class="accent">2D uses image positions. Estimated 3D adds depth.</p></div>
+<img src="assets/images/joint_angles.png" alt="Joint angle readings in degrees, with unavailable measurements marked N/A"></div></section>
+<section id="training" data-topic="Model architecture and training"><h2>Training the multilayer perceptron</h2>
+<div class="pair"><div><img src="assets/images/mlp_architecture.png" alt="40 standardized inputs, 64 and 32 ReLU units, one sigmoid output"><p>40 inputs &rarr; 64 &rarr; 32 &rarr; 1 score<br>Bad Form score ≥ 0.5 → Bad Form</p></div>
+<div><img src="assets/images/selected_model_loss.png" alt="Validation loss reached its minimum at epoch 17 while training loss continued falling"><p>Adam · Binary cross-entropy<br>Best epoch <b>17</b> · Stopped at <b>27</b></p></div></div></section>
+<section id="experiments" data-topic="Model experiments"><h2>Eight models on 48 validation videos</h2>
+<div class="pair wide"><table class="runs"><thead><tr><th>MLP variant</th><th>Accuracy</th><th>F1</th></tr></thead><tbody>
+<tr><th>Baseline 2D</th><td>58.33%</td><td>58.33%</td></tr>
+<tr><th>Smaller 2D</th><td>54.17%</td><td>52.17%</td></tr>
+<tr><th>Dropout 2D</th><td>43.75%</td><td>34.15%</td></tr>
+<tr><th>Exercise-specific 2D</th><td>54.17%</td><td>47.62%</td></tr>
+<tr><th>Enhanced features 2D</th><td>50.00%</td><td>40.00%</td></tr>
+<tr><th>Original 3D</th><td>64.58%</td><td>62.22%</td></tr>
+<tr><th>Cleaned 2D</th><td>58.33%</td><td>58.33%</td></tr>
+<tr><th>Cleaned 3D</th><td>62.50%</td><td>62.50%</td></tr>
+</tbody></table><div><h3>Why cleaned 3D?</h3><p>Highest validation F1 after removing problematic training records.</p><p>Original 3D led on accuracy. Its F1 was only 0.28 percentage points lower.</p><a href="assets/images/model_comparison.png">Comparison chart ↗</a></div></div></section>
+<section id="classification" data-topic="Classification performance"><h2>How well did the model generalize?</h2>
+<div class="pair"><div><strong class="metric">58.02%</strong>accuracy · 47 of 81 held-out videos
+<p>Always predicting Good Form gives 50.62%.</p>
+<p><b>Bad Form</b><br>56.82% precision · 62.50% recall<br>59.52% F1</p>
+<p>15 of 40 bad-form clips went undetected.</p></div>
+<img src="assets/images/test_confusion_matrix.png" alt="22 correct good, 19 false alarms, 15 missed bad and 25 correct bad predictions"></div></section>
+<section id="counting" data-topic="Repetition counting performance"><h2>Presses accounted for 43 of 50 count errors</h2>
+<div class="pair wide"><div>
+<h3>Count agreement</h3>
+<p>Squat <b class="right">91.86%</b><i style="--value:91.86%"></i>79 counted / 86 manual</p>
+<p>Shoulder press <b class="right">41.10%</b><i style="--value:41.10%"></i>30 counted / 73 manual</p></div>
+<div><strong class="metric">68.55%</strong>overall · 12 held-out videos<p>109 counted / 159 manual</p><p>Mean absolute error<br><b>4.17 repetitions per video</b></p>Only one exact match.</div></div></section>
+<section id="application" data-topic="Final application"><h2>Reading the live interface</h2>
+<div class="pair large"><img src="assets/images/Squat.png" alt="Squat at the bottom with six repetitions counted and a Good Form rolling label">
+<div><p><b>Current frame</b><br>Angles and posture cues</p><p><b>Recent movement</b><br>Experimental MLP prediction</p><p><b>Completed cycles</b><br>Counts and warning history</p></div></div>
+<p class="note">Both modes keep the summary open. Recorded files also receive a full-video prediction at completion.</p></section>
+<section id="limits" data-topic="Discussion, limitations and ethical considerations"><h2>Where interpretation needs care</h2>
+<div class="rows">
+<p><b>Generalization</b>Small test groups, estimated depth and conflicting labels limit confidence.</p>
+<p><b>Live feedback</b>Rolling predictions and warning rules lack independent accuracy estimates. A separate webcam session label was discontinued because it could disagree with the live label.</p>
+<p><b>Responsible use</b>Obtain consent, protect recordings and avoid using predictions to grade technique or certify safety.</p></div></section>
+<section id="conclusion" data-topic="Conclusion and future work"><h2>Tracking was more consistent than assessment</h2>
+<div class="pair"><div><strong class="metric">96.25%</strong>valid tracking across 5,626 counting frames<p>Reliable landmark coverage alone could not ensure accurate counts or form labels.</p></div>
+<div><h3>Next steps</h3><p>Review missed press transitions with multiple observers.</p><p>Audit labels across more participants.</p><p>Evaluate live windows against independent annotations.</p></div></div></section>
+<section id="demo" data-topic="Recorded demonstration · Webcam observation"><h2>Bodyweight squat</h2>
+<div class="pair large"><img src="assets/images/Squat.png" alt="Bodyweight squat during movement, before the final count">
+<div><h3>11 completed reps</h3>
+<table><tbody><tr><th>No warnings detected</th><td>5</td></tr><tr><th>With warnings</th><td>5</td></tr><tr><th>Uncertain</th><td>1</td></tr></tbody></table>
+<p class="note">Pose detection 100.00%<br>Valid tracking 98.19% · 18.23 FPS</p>
+<button class="drive-play">▶ &nbsp; Play video</button>
+<a href="https://drive.google.com/file/d/169Z9v3E8ukBU1doYIoe5npodiZ-sZQZi/view?usp=drive_link">Open in Google Drive ↗</a></div></div>
+<p class="note">Separate from held-out testing. A repetition without a detected warning does not establish correct form.</p></section>
+<section id="press" data-topic="Recorded demonstration · Webcam observation"><h2>Standing shoulder press</h2>
+<div class="pair large"><img src="assets/images/Shoulder_Press.png" alt="Standing shoulder press during movement, before the final count">
+<div><h3>13 completed reps</h3>
+<table><tbody><tr><th>No warnings detected</th><td>8</td></tr><tr><th>With warnings</th><td>5</td></tr><tr><th>Uncertain</th><td>0</td></tr></tbody></table>
+<p class="note">Pose detection 100.00%<br>Valid tracking 100.00% · 17.82 FPS</p>
+<button class="drive-play">▶ &nbsp; Play video</button>
+<a href="https://drive.google.com/file/d/13oqzQ4qdwx5b3DhbMaNauxmPggrBaI3v/view?usp=drive_link">Open in Google Drive ↗</a></div></div>
+<p class="note">Separate from held-out testing. A repetition without a detected warning does not establish correct form.</p></section>
+<section id="references" data-topic="References"><h2>References and project materials</h2>
+<div class="sources">
+<a href="https://doi.org/10.33093/jiwe.2026.5.1.15">[1] &nbsp; Kumaresan &amp; Asmawi (2026). Real-Time Posture Monitoring for Effective Exercise Using MediaPipe Python.</a>
+<a href="https://doi.org/10.48550/arxiv.2006.10204">[2] &nbsp; Bazarevsky et al. (2020). BlazePose: On-device Real-time Body Pose Tracking.</a>
+<a href="https://doi.org/10.17632/kgbb3yn47p.3">[3] &nbsp; Prashanth et al. (2026). A Multi-View Raw Video Dataset of Seven Fitness Exercises with Good/Bad Form Labels. Mendeley Data, v3 · CC BY 4.0.</a>
+<a href="https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker">[4] &nbsp; Google. MediaPipe Pose Landmarker.</a>
+<a href="https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html">[5] &nbsp; OpenCV. OpenCV-Python Tutorials.</a></div>
+<a href="https://github.com/Kris2103/student-csc173-repository/tree/main/final-project">Project repository ↗</a> &nbsp; &nbsp; <a href="notebooks/Formly_MLP_Training.html">Training notebook ↗</a></section>
+<footer><button id="overview" aria-label="Slide list" title="Slide list (M)">☰</button><progress value="1" max="17" aria-label="Progress"></progress>
+<button id="prev" aria-label="Previous slide">←</button><output aria-live="polite"></output><button id="next" aria-label="Next slide">→</button>
+<button id="screen" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button></footer>
+</main>
+<dialog id="menu" aria-label="Slide list"><form method="dialog"><button>Close ×</button></form><nav></nav></dialog>
+<dialog id="viewer" aria-label="Media viewer"><form method="dialog"><a hidden>Open in Google Drive ↗</a><button>Close ×</button></form><div></div></dialog>
+<input hidden type="file" accept="video/*">
+</body></html>
