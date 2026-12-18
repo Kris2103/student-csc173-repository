@@ -83,21 +83,18 @@ camera-based application.
 
 ### Objectives
 
-The general objective of this project is to develop a computer vision
-application for real-time exercise posture monitoring.
+### Objectives
+
+The general objective of this project is to develop a computer vision application for real-time exercise posture monitoring.
 
 Specifically, the project aims to:
 
-- Implement a pre-trained pose estimation model to detect human body
-  landmarks from webcam input and recorded videos.
-- Calculate three-dimensional joint angles and analyze body alignment
-  during bodyweight squats and standing dumbbell shoulder presses.
-- Identify selected common posture errors through rule-based analysis.
-- Train a lightweight posture classification model using statistical
-  joint angle features.
+- Implement a pretrained pose estimation model to detect human body landmarks from webcam input and recorded videos.
+- Calculate joint angles using estimated three-dimensional body landmarks and analyze body alignment during bodyweight squats and standing dumbbell shoulder presses.
+- Identify selected posture deviations through rule-based analysis.
+- Train a lightweight posture classification model using statistical joint angle features.
 - Provide real-time posture feedback and automatic repetition counting.
-- Evaluate posture classification performance, repetition counting
-  performance, and real-time processing speed.
+- Evaluate posture classification performance, repetition counting performance, and real-time processing speed.
 
 ![Exercise Dataset Samples](images/dataset_sample.png)
 
@@ -187,8 +184,7 @@ the original dataset.
 
 #### Dataset Splitting
 
-The dataset was divided using participant identifiers to reduce
-participant overlap between training, validation, and testing.
+The dataset was divided using participant identifiers to prevent the same participant identifier from appearing across the training, validation, and testing partitions.
 
 A random seed of 42 was used during dataset splitting.
 
@@ -993,7 +989,7 @@ Therefore, live MLP predictions are presented as experimental
 supplementary information rather than definitive posture
 assessments.
 
-#### Phase 11 · Webcam prediction availability
+#### Webcam prediction availability
 
 This application update addresses idle frames and incomplete poses. It
 does not change the trained model or the earlier independent evaluation.
@@ -1050,7 +1046,7 @@ the original eight angles, five statistics, feature order, training medians,
 scaler and class mapping. The live gate has no independently measured
 classification accuracy.
 
-**Supplementary replay check.** We used the first available cleaned training
+**Supplementary replay check.** I used the first available cleaned training
 clip for each exercise, form label and view combination (12 clips). Both
 pipelines replayed 5,646 frames on the video clock. The comparison sampled
 the displayed decision at one-second intervals including time zero.
@@ -1215,33 +1211,32 @@ Future improvements include:
 - Python 3.13
 - Git
 - Webcam for live exercise monitoring
-- Internet connection for dependency installation and
-  downloading the MediaPipe pose model
+- Internet connection for dependency installation and downloading the MediaPipe pose model
 
-The application was developed and tested using Python
-3.13.7 on Windows.
+The application was developed and tested using Python 3.13.7 on Windows.
+
+The following installation commands are intended for Windows PowerShell.
 
 ### 1. Clone the Repository
 
 ```powershell
-git clone https://github.com/Kris2103/CSC173-DeepCV-Ybanez.git
-
-cd CSC173-DeepCV-Ybanez
+git clone https://github.com/Kris2103/student-csc173-repository.git
+cd student-csc173-repository/final-project
 ```
 
 ### 2. Create a Virtual Environment
 
 ```powershell
 py -3.13 -m venv .venv
-
 .\.venv\Scripts\Activate.ps1
 ```
+
+The virtual environment isolates the project's dependencies from the system Python installation and other Python projects.
 
 ### 3. Install Dependencies
 
 ```powershell
 python -m pip install -r requirements.txt
-
 python -m pip check
 ```
 
@@ -1269,17 +1264,13 @@ sounddevice==0.5.6
 tzdata==2026.6
 ```
 
-Use the repository's actual
-[requirements.txt](requirements.txt) when installing
-dependencies.
+Use the repository's actual [requirements.txt](requirements.txt) when installing dependencies.
 
 ### 4. Download Model Weights
 
-The trained MLP files are included in the `models/`
-directory.
+The trained MLP files are included in the `models/` directory.
 
-The MediaPipe Pose Landmarker model must be downloaded
-separately.
+The pretrained MediaPipe Pose Landmarker model must be downloaded separately.
 
 ```powershell
 New-Item -ItemType Directory -Force .\models
@@ -1292,41 +1283,49 @@ Invoke-WebRequest `
 The expected model files are:
 
 | File | Description |
-|---|---|
-| pose_landmarker_lite.task | Pre-trained MediaPipe pose model |
-| formly_mlp_final.keras | Trained Keras classification model |
-| formly_mlp_final.npz | NumPy inference parameters |
-| model_metadata.json | Model configuration and evaluation results |
+|------|-------------|
+| `pose_landmarker_lite.task` | Pretrained MediaPipe pose estimation model |
+| `formly_mlp_final.keras` | Trained Keras classification model |
+| `formly_mlp_final.npz` | NumPy inference parameters |
+| `model_metadata.json` | Model configuration and evaluation results |
 
-TensorFlow is required for model training in Google Colab
-but is not required for local application inference.
+TensorFlow is required for model training in Google Colab but is not required for local application inference.
 
-Additional model information is available in
-[models/README.md](models/README.md).
+The application uses the exported NumPy inference parameters to perform posture classification locally.
 
 ### 5. Run the Application
 
 #### Webcam Mode
 
-Run bodyweight squat monitoring with the webcam.
+Run bodyweight squat monitoring using the webcam:
 
 ```powershell
 python main.py --exercise squat
 ```
 
-Squat is the default exercise, so `python main.py` also works.
+Squat is the default exercise, so the following command also works:
 
-Run standing shoulder press monitoring with the webcam.
+```powershell
+python main.py
+```
+
+Run standing shoulder press monitoring using the webcam:
 
 ```powershell
 python main.py --exercise shoulder
 ```
 
-Select another camera:
+Select another camera if multiple cameras are available:
 
 ```powershell
 python main.py --camera 1
 ```
+
+The webcam mode provides live body landmark visualization, joint angle measurements, rule-based posture feedback, experimental movement-aware MLP classification, and automatic repetition counting.
+
+The application also maintains a history of completed repetitions and their associated rule-based posture warning categories during the current session.
+
+Press `Q` or `Esc` to finish webcam capture and display the session summary. Press `Q` or `Esc` again to close the summary.
 
 #### Recorded Video Mode
 
@@ -1342,78 +1341,106 @@ Analyze a shoulder press recording:
 python main.py --exercise shoulder --video "path/to/video.mp4"
 ```
 
-Allow the recorded video to finish naturally to obtain
-the whole-video MLP classification in the terminal summary.
+Replace `path/to/video.mp4` with the actual path of an existing video file.
+
+The recorded video mode provides body landmark visualization, joint angle analysis, rule-based posture feedback, and automatic repetition counting during playback.
+
+Allow the recorded video to finish naturally to obtain the whole-video MLP classification in the session summary.
+
+The recorded video summary includes repetition counts, posture warning categories, pose detection rate, valid tracking rate, processing performance, and the whole-video MLP classification result when available.
+
+Press `Q` or `Esc` to close the summary.
 
 ### 6. Keyboard Controls
 
 | Key | Function |
-|---|---|
-| 1 | Select bodyweight squat |
-| 2 | Select standing shoulder press |
-| R | Reset the current session and history |
-| S | Start a five-second screenshot countdown |
-| Q or ESC | Finish webcam capture and show the summary, stop recorded playback early, or close an open summary |
+|-----|----------|
+| `1` | Select bodyweight squat |
+| `2` | Select standing shoulder press |
+| `R` | Reset the current session, repetition history, and movement tracking |
+| `S` | Start a five-second screenshot countdown |
+| `Q` or `Esc` | Finish webcam capture and display the summary, stop recorded playback early, or close an open summary |
 
-Exercise switching is available in webcam mode.
+Exercise switching is available in webcam mode only.
 
 Screenshots are saved in the local `images/` directory.
 
+Session summaries and repetition histories are maintained during application execution and are not permanently stored in a database.
+
 ### 7. Run Unit Tests
+
+Run the regression test suite from the `final-project/` directory:
 
 ```powershell
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
+The final regression suite contains 97 tests covering joint angle calculation, movement analysis, posture analysis, posture classification, repetition counting, repetition history, live inference, recorded video summaries, and webcam summaries.
+
+All 97 regression tests passed during final software verification.
+
+These tests evaluate software behavior and implementation correctness rather than exercise posture classification or repetition detection accuracy.
+
 ### Project Structure
 
+The following structure shows the main files and directories associated with the Formly final project.
+
 ```text
-CSC173-DeepCV-Ybanez/
+student-csc173-repository/
 |
-|-- main.py
-|-- README.md
-|-- requirements.txt
-|-- .gitignore
+|-- docs/
+|   |-- GitHub Pages presentation files
 |
-|-- src/
-|   |-- dataset_preparation.py
-|   |-- dataset_split.py
-|   |-- pose_detector.py
-|   |-- angle_calculator.py
-|   |-- angle_calculator_3d.py
-|   |-- feature_extraction.py
-|   |-- feature_extraction_3d.py
-|   |-- posture_analyzer.py
-|   |-- movement_analyzer.py
-|   |-- repetition_counter.py
-|   |-- repetition_history.py
-|   |-- live_inference.py
-|   |-- posture_classifier.py
-|
-|-- models/
-|   |-- README.md
-|   |-- formly_mlp_final.keras
-|   |-- formly_mlp_final.npz
-|   |-- model_metadata.json
-|
-|-- notebooks/
-|   |-- Formly_MLP_Training.ipynb
-|
-|-- results/
-|   |-- figures/
-|   |-- Aggregate evaluation CSV files
-|
-|-- tests/
-|-- images/
+|-- final-project/
+    |
+    |-- main.py
+    |-- README.md
+    |-- requirements.txt
+    |-- .gitignore
+    |
+    |-- src/
+    |   |-- dataset_preparation.py
+    |   |-- dataset_split.py
+    |   |-- pose_detector.py
+    |   |-- angle_calculator.py
+    |   |-- angle_calculator_3d.py
+    |   |-- feature_extraction.py
+    |   |-- feature_extraction_3d.py
+    |   |-- posture_analyzer.py
+    |   |-- movement_analyzer.py
+    |   |-- repetition_counter.py
+    |   |-- repetition_history.py
+    |   |-- live_inference.py
+    |   |-- posture_classifier.py
+    |
+    |-- models/
+    |   |-- README.md
+    |   |-- formly_mlp_final.keras
+    |   |-- formly_mlp_final.npz
+    |   |-- model_metadata.json
+    |
+    |-- notebooks/
+    |   |-- Formly_MLP_Training.ipynb
+    |   |-- Formly_MLP_Training.html
+    |
+    |-- results/
+    |   |-- figures/
+    |   |-- Aggregate evaluation CSV files
+    |
+    |-- tests/
+    |
+    |-- images/
 ```
 
-The original dataset, downloaded MediaPipe model,
-virtual environment, and individual feature records
-are retained locally and excluded from version control.
+The original dataset, downloaded MediaPipe model, virtual environment, and individual feature records are retained locally and excluded from version control.
 
-Full training and evaluation reproduction requires
-the original dataset, locally extracted features,
-duplicate exclusions, and manual repetition references.
+The trained MLP model and its NumPy inference parameters are included in the repository, allowing the application to run without retraining the classifier.
+
+Full training and evaluation reproduction requires the original dataset, locally extracted features, duplicate exclusions, and manual repetition count references.
+
+The complete model training workflow is available in the [Formly MLP Training Notebook](notebooks/Formly_MLP_Training.ipynb).
+
+An HTML version of the training notebook is also available in [Formly_MLP_Training.html](notebooks/Formly_MLP_Training.html).
 
 ## References
 
@@ -1441,3 +1468,5 @@ https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html
 ## GitHub Pages
 
 [View Formly Presentation — GitHub Pages](https://kris2103.github.io/student-csc173-repository/)
+
+[View Formly README — GitHub Pages](https://kris2103.github.io/student-csc173-repository/readme/)

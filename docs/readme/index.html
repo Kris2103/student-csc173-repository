@@ -1,0 +1,1875 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formly &mdash; Real-Time Exercise Posture Detection</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; color: #1f2328; background: white; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+main { max-width: 980px; margin: auto; padding: clamp(16px, 4vw, 48px); overflow-wrap: anywhere; }
+h1, h2, h3, h4 { margin: 1.5em 0 16px; line-height: 1.3; font-weight: 600; scroll-margin-top: 16px; }
+h1, h2 { padding-bottom: .3em; border-bottom: 1px solid #d1d9e0; }
+h1 { margin-top: 0; font-size: 2em; }
+h2 { font-size: 1.5em; }
+h3 { font-size: 1.25em; }
+p, ul, ol, table, pre { margin: 0 0 16px; }
+ul, ol { padding-left: 1.8em; }
+li + li { margin-top: .25em; }
+li ul, li ol { margin-bottom: 0; }
+a { color: #0969da; text-underline-offset: 2px; }
+img { max-width: 100%; height: auto; vertical-align: middle; }
+p > img:only-child { display: block; margin: 24px auto 0; }
+p:has(> img:only-child) + p > em:only-child { display: block; text-align: center; color: #475460; }
+table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; overflow-wrap: normal; }
+th, td { padding: 6px 12px; border: 1px solid #d1d9e0; }
+tr:nth-child(even), pre, code { background: #f6f8fa; }
+code { font: .88em/1.5 Consolas, monospace; padding: .15em .35em; border-radius: 4px; }
+pre { padding: 16px; overflow-x: auto; border-radius: 6px; }
+pre code { padding: 0; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="formly--real-time-exercise-posture-detection">Formly — Real-Time Exercise Posture Detection</h1>
+<p><strong>CSC173 Intelligent Systems Final Project</strong><br>
+<em>Mindanao State University - Iligan Institute of Technology</em><br>
+<strong>Student:</strong> Kristelle Marie M. Ybanez, 2022-1242<br>
+<strong>Semester:</strong> AY 2026–2027, Sem 1</p>
+<p><a href="https://python.org"><img src="https://img.shields.io/badge/Python-3.13-blue" alt="Python" /></a>
+<a href="https://tensorflow.org"><img src="https://img.shields.io/badge/TensorFlow-2.21-orange" alt="TensorFlow" /></a>
+<a href="https://ai.google.dev/edge/mediapipe"><img src="https://img.shields.io/badge/MediaPipe-Pose_Landmarker-green" alt="MediaPipe" /></a>
+<a href="https://opencv.org"><img src="https://img.shields.io/badge/OpenCV-5.1-red" alt="OpenCV" /></a>
+<a href="https://numpy.org"><img src="https://img.shields.io/badge/NumPy-Inference-blue" alt="NumPy" /></a></p>
+<h2 id="abstract">Abstract</h2>
+<p>Maintaining proper exercise posture is important for effective physical
+training, particularly for individuals who exercise without professional
+supervision. However, beginners may find it difficult to identify incorrect
+body alignment and monitor their repetitions independently. This project
+presents Formly, a computer vision application that provides real-time
+exercise posture feedback and automatic repetition counting for bodyweight
+squats and standing dumbbell shoulder presses.</p>
+<p>The system uses a pre-trained MediaPipe Pose Landmarker to detect body
+landmarks and calculate three-dimensional joint angles. Rule-based posture
+analysis provides movement feedback, while a trained Multilayer Perceptron
+(MLP) classifies exercise recordings as Good Form or Bad Form using 40
+statistical joint angle features. The project utilizes 300 recordings
+selected from a publicly available multi-view exercise dataset, with 287
+recordings retained after duplicate exclusions.</p>
+<p>The selected model achieved 62.50% validation accuracy and 58.02% held-out
+testing accuracy, with a testing F1-score of 59.52%. Repetition counting
+evaluation achieved an overall count agreement of 68.55%, with 91.86%
+for squats and 41.10% for shoulder presses. The headless repetition
+counting pipeline achieved an average processing speed of 32.26 frames
+per second.</p>
+<p>The results demonstrate the feasibility of integrating pose estimation,
+lightweight posture classification, and movement-based repetition counting
+into a single application, while identifying limitations in classification
+generalization and shoulder press repetition detection.</p>
+<p>The current application also summarizes rule-based warnings for completed
+movements within a session. This addition came after the reported evaluation.</p>
+<h2 id="table-of-contents">Table of Contents</h2>
+<ul>
+<li><a href="#introduction">Introduction</a></li>
+<li><a href="#related-work">Related Work</a></li>
+<li><a href="#methodology">Methodology</a></li>
+<li><a href="#experiments--results">Experiments &amp; Results</a>
+<ul>
+<li><a href="#demo">Demo</a></li>
+</ul>
+</li>
+<li><a href="#discussion">Discussion</a></li>
+<li><a href="#ethical-considerations">Ethical Considerations</a></li>
+<li><a href="#conclusion">Conclusion</a></li>
+<li><a href="#installation">Installation</a></li>
+<li><a href="#references">References</a></li>
+<li><a href="#github-pages">GitHub Pages</a></li>
+</ul>
+<h2 id="introduction">Introduction</h2>
+<h3 id="problem-statement">Problem Statement</h3>
+<p>Physical exercise is an important component of maintaining health and
+physical fitness. Exercises such as bodyweight squats and standing
+dumbbell shoulder presses are commonly performed in gyms and home
+workout environments.</p>
+<p>However, individuals who exercise independently may have difficulty
+maintaining proper posture, identifying movement errors, and accurately
+counting repetitions. Beginners may also have limited access to
+professional exercise instruction due to financial or accessibility
+constraints.</p>
+<p>Computer vision provides an opportunity to monitor exercise movements
+using ordinary cameras without requiring specialized motion capture
+equipment or wearable sensors.</p>
+<p>Formly addresses this problem by combining pose estimation, joint angle
+analysis, posture classification, and repetition counting in a
+camera-based application.</p>
+<h3 id="objectives">Objectives</h3>
+<h3 id="objectives-1">Objectives</h3>
+<p>The general objective of this project is to develop a computer vision application for real-time exercise posture monitoring.</p>
+<p>Specifically, the project aims to:</p>
+<ul>
+<li>Implement a pretrained pose estimation model to detect human body landmarks from webcam input and recorded videos.</li>
+<li>Calculate joint angles using estimated three-dimensional body landmarks and analyze body alignment during bodyweight squats and standing dumbbell shoulder presses.</li>
+<li>Identify selected posture deviations through rule-based analysis.</li>
+<li>Train a lightweight posture classification model using statistical joint angle features.</li>
+<li>Provide real-time posture feedback and automatic repetition counting.</li>
+<li>Evaluate posture classification performance, repetition counting performance, and real-time processing speed.</li>
+</ul>
+<p><img src="../assets/images/dataset_sample.png" alt="Exercise Dataset Samples" /></p>
+<p><em>Figure 1. Sample recordings of the selected exercises from the
+multi-view exercise dataset [3].</em></p>
+<h2 id="related-work">Related Work</h2>
+<h3 id="real-time-exercise-posture-monitoring">Real-Time Exercise Posture Monitoring</h3>
+<p>Kumaresan and Asmawi [1] investigated real-time exercise posture
+monitoring using MediaPipe and Python. Their work is relevant to
+camera-based exercise monitoring and the use of human pose landmarks
+for movement analysis.</p>
+<p>Formly adopts a similar pose-based approach while incorporating
+three-dimensional joint angle features and a separately trained
+posture classification model.</p>
+<h3 id="human-pose-estimation">Human Pose Estimation</h3>
+<p>Bazarevsky et al. [2] introduced BlazePose, a lightweight human pose
+estimation approach designed for real-time body tracking.</p>
+<p>MediaPipe Pose Landmarker provides body landmarks that can be used
+for movement analysis and joint angle calculation [4]. Its estimated
+world landmarks allow Formly to analyze three-dimensional joint
+relationships rather than relying exclusively on two-dimensional
+image coordinates.</p>
+<h3 id="multi-view-exercise-datasets">Multi-View Exercise Datasets</h3>
+<p>The dataset provided by Prashanth et al. [3] contains exercise
+recordings with Good Form and Bad Form labels captured from
+multiple camera viewpoints.</p>
+<p>This dataset provides the labeled recordings required for training
+and evaluating Formly's posture classification model.</p>
+<h3 id="research-gap">Research Gap</h3>
+<p>Pose estimation provides body landmark locations but does not
+directly determine whether an exercise is performed correctly.</p>
+<p>Rule-based joint angle analysis can identify selected movement
+conditions, but fixed thresholds may not capture all variations
+in exercise technique.</p>
+<p>Formly explores the integration of rule-based posture feedback,
+statistical joint angle classification, and independent repetition
+counting within a single application.</p>
+<p>The project also investigates the effects of two-dimensional and
+three-dimensional feature representations, dataset cleaning,
+exercise type, and camera viewpoint on classification performance.</p>
+<h2 id="methodology">Methodology</h2>
+<h3 id="dataset">Dataset</h3>
+<p>The project uses the following publicly available dataset:</p>
+<p><strong>A Multi-View Raw Video Dataset of Seven Fitness Exercises with
+Good/Bad Form Labels</strong> [3].</p>
+<ul>
+<li><strong>Source:</strong> Mendeley Data</li>
+<li><strong>Version:</strong> 3</li>
+<li><strong>DOI:</strong> 10.17632/kgbb3yn47p.3</li>
+<li><strong>License:</strong> Creative Commons Attribution 4.0 International</li>
+<li><strong>Dataset URL:</strong> <a href="https://data.mendeley.com/datasets/kgbb3yn47p/3">https://data.mendeley.com/datasets/kgbb3yn47p/3</a></li>
+</ul>
+<p>Only the squat and shoulder press recordings were selected from
+the original dataset.</p>
+<h4 id="dataset-distribution">Dataset Distribution</h4>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th style="text-align:right">Number of Videos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bodyweight squat</td>
+<td style="text-align:right">150</td>
+</tr>
+<tr>
+<td>Standing dumbbell shoulder press</td>
+<td style="text-align:right">150</td>
+</tr>
+<tr>
+<td>Good Form</td>
+<td style="text-align:right">150</td>
+</tr>
+<tr>
+<td>Bad Form</td>
+<td style="text-align:right">150</td>
+</tr>
+<tr>
+<td>Front view</td>
+<td style="text-align:right">100</td>
+</tr>
+<tr>
+<td>Side view</td>
+<td style="text-align:right">100</td>
+</tr>
+<tr>
+<td>Diagonal view</td>
+<td style="text-align:right">100</td>
+</tr>
+<tr>
+<td>Total selected recordings</td>
+<td style="text-align:right">300</td>
+</tr>
+</tbody>
+</table>
+<h4 id="dataset-splitting">Dataset Splitting</h4>
+<p>The dataset was divided using participant identifiers to prevent the same participant identifier from appearing across the training, validation, and testing partitions.</p>
+<p>A random seed of 42 was used during dataset splitting.</p>
+<table>
+<thead>
+<tr>
+<th>Partition</th>
+<th style="text-align:right">Original Videos</th>
+<th style="text-align:right">Excluded Videos</th>
+<th style="text-align:right">Retained Videos</th>
+<th style="text-align:right">Participant IDs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Training</td>
+<td style="text-align:right">168</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">158</td>
+<td style="text-align:right">14</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td style="text-align:right">48</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">48</td>
+<td style="text-align:right">4</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td style="text-align:right">84</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">81</td>
+<td style="text-align:right">7</td>
+</tr>
+<tr>
+<td>Total</td>
+<td style="text-align:right">300</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">287</td>
+<td style="text-align:right">25</td>
+</tr>
+</tbody>
+</table>
+<p>The original training, validation, and testing proportions were
+56%, 16%, and 28%, respectively.</p>
+<h4 id="dataset-cleaning">Dataset Cleaning</h4>
+<p>SHA-256 file hashing was used to identify exact duplicate recordings.</p>
+<p>The complete dataset audit identified:</p>
+<ul>
+<li>Eight exact duplicate groups.</li>
+<li>Six duplicate groups containing conflicting classification labels.</li>
+<li>Three duplicate groups spanning the training and testing partitions.</li>
+</ul>
+<p>Ten training recordings with conflicting duplicate labels were
+excluded before training the cleaned models.</p>
+<p>Three testing recordings that duplicated training recordings were
+excluded before evaluating test predictions.</p>
+<p>The selected model was not retrained after the testing exclusions.</p>
+<p>Exact duplicate detection does not identify all possible
+near-duplicate recordings. Additional labeling inconsistencies
+may remain in the dataset.</p>
+<h4 id="preprocessing">Preprocessing</h4>
+<p>The following preprocessing operations were applied:</p>
+<ul>
+<li>Selection of squat and shoulder press recordings.</li>
+<li>Participant-identifier-based dataset splitting.</li>
+<li>Exact duplicate detection and exclusion.</li>
+<li>Video frame sampling at a target rate of 10 FPS.</li>
+<li>Frame resizing with a maximum dimension of 640 pixels while
+preserving the original aspect ratio.</li>
+<li>Conversion from BGR to RGB for MediaPipe processing.</li>
+<li>Body landmark detection using MediaPipe Pose Landmarker.</li>
+<li>Joint angle calculation using estimated 3D world landmarks.</li>
+<li>Statistical feature extraction.</li>
+<li>Median imputation for missing feature values.</li>
+<li>Feature standardization using StandardScaler.</li>
+</ul>
+<p>The imputation and standardization parameters were fitted using
+the training dataset only.</p>
+<h3 id="architecture">Architecture</h3>
+<h4 id="system-architecture">System Architecture</h4>
+<p>Formly shares one set of measurements across several tasks.</p>
+<ol>
+<li>OpenCV reads frames. Pretrained MediaPipe estimates world landmarks before the webcam preview is mirrored.</li>
+<li>Formly calculates eight 3D joint angles. Frame-level rules check selected conditions while a separate movement analyzer tracks exercise stages.</li>
+<li>The counter confirms completed cycles. History stores distinct rule warnings for each cycle and updates the three session totals.</li>
+<li>The trained MLP receives 40 angle statistics. Webcam mode uses movement-aware rolling windows. Recorded-file mode scores an uninterrupted clip at playback completion.</li>
+<li>The persistent summary shows counts, warnings and frame coverage. Webcam sessions include processing speed. Only recorded-file summaries include a final model score.</li>
+</ol>
+<p><img src="../assets/images/system_architecture.png" alt="Formly System Architecture" /></p>
+<p><em>Figure 2. Original processing pipeline. The final application adds history and persistent summaries downstream of these components.</em></p>
+<h4 id="pose-estimation">Pose Estimation</h4>
+<p>The system uses the pre-trained MediaPipe Pose Landmarker Lite
+model to detect human body landmarks.</p>
+<p>The detected landmarks are used to calculate joint angles and
+analyze exercise movements.</p>
+<p>MediaPipe was used as a pre-trained feature extraction component
+and was not retrained during this project.</p>
+<p><img src="../assets/images/pose_detection.png" alt="Pose Detection" /></p>
+<p><em>Figure 3. Human pose landmark detection.</em></p>
+<h4 id="joint-angle-calculation">Joint Angle Calculation</h4>
+<p>Joint angles are calculated using three landmark coordinates.</p>
+<p>The angle between two vectors is obtained using the dot product
+and inverse cosine.</p>
+<p>The following eight joint angles are extracted:</p>
+<ul>
+<li>Left knee</li>
+<li>Right knee</li>
+<li>Left hip</li>
+<li>Right hip</li>
+<li>Left elbow</li>
+<li>Right elbow</li>
+<li>Left shoulder</li>
+<li>Right shoulder</li>
+</ul>
+<p>Landmarks with insufficient visibility are excluded from the
+corresponding joint angle calculation.</p>
+<p><img src="../assets/images/joint_angles.png" alt="Joint Angle Calculation" /></p>
+<p><em>Figure 4. Joint angle calculation and visualization.</em></p>
+<p><img src="../assets/images/joint_angles_sidebar.png" alt="Joint Angle Interface" /></p>
+<p><em>Figure 5. Joint angle monitoring interface.</em></p>
+<h4 id="feature-extraction">Feature Extraction</h4>
+<p>Five statistical features are calculated for each joint angle
+across the sampled video frames.</p>
+<table>
+<thead>
+<tr>
+<th>Statistical Feature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minimum</td>
+<td>Smallest observed joint angle</td>
+</tr>
+<tr>
+<td>Maximum</td>
+<td>Largest observed joint angle</td>
+</tr>
+<tr>
+<td>Mean</td>
+<td>Average joint angle</td>
+</tr>
+<tr>
+<td>Standard deviation</td>
+<td>Variation in joint angles</td>
+</tr>
+<tr>
+<td>Range</td>
+<td>Difference between maximum and minimum angles</td>
+</tr>
+</tbody>
+</table>
+<p>Eight joints and five statistics produce 40 input features
+for each exercise recording.</p>
+<p>Both 2D image-based angles and estimated 3D world-landmark-based
+angles were investigated during model experimentation.</p>
+<p>The selected model uses the 3D statistical features.</p>
+<h4 id="posture-classification-model">Posture Classification Model</h4>
+<p>A lightweight Multilayer Perceptron was trained using
+TensorFlow and Keras.</p>
+<p>The selected architecture consists of an input layer,
+two fully connected hidden layers, and a binary output layer.</p>
+<p><img src="../assets/images/mlp_architecture.png" alt="Formly MLP Architecture" /></p>
+<p><em>Figure 6. Architecture of the selected Cleaned 3D MLP posture classification model.</em></p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th style="text-align:right">Neurons</th>
+<th>Activation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Input</td>
+<td style="text-align:right">40</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Hidden Layer 1</td>
+<td style="text-align:right">64</td>
+<td>ReLU</td>
+</tr>
+<tr>
+<td>Hidden Layer 2</td>
+<td style="text-align:right">32</td>
+<td>ReLU</td>
+</tr>
+<tr>
+<td>Output</td>
+<td style="text-align:right">1</td>
+<td>Sigmoid</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total trainable parameters:</strong> 4,737</p>
+<p>The model uses the following classification labels:</p>
+<ul>
+<li>0 — Good Form</li>
+<li>1 — Bad Form</li>
+</ul>
+<h4 id="rule-based-posture-analysis">Rule-Based Posture Analysis</h4>
+<p>The rule-based component evaluates selected joint angle
+conditions for each supported exercise.</p>
+<table>
+<thead>
+<tr>
+<th>Exercise</th>
+<th>Selected Conditions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bodyweight squat</td>
+<td>Knee flexion, squat depth, and left-right knee angle differences</td>
+</tr>
+<tr>
+<td>Standing dumbbell shoulder press</td>
+<td>Elbow extension, shoulder elevation, and left-right elbow angle differences</td>
+</tr>
+</tbody>
+</table>
+<p>The feedback component operates independently of the MLP
+classification.</p>
+<p>These conditions represent selected movement checks rather
+than a comprehensive assessment of exercise technique.</p>
+<h4 id="repetition-counting">Repetition Counting</h4>
+<p>Repetition counting is implemented using movement stages
+and a state-based counting mechanism.</p>
+<table>
+<thead>
+<tr>
+<th>Exercise</th>
+<th>Movement Sequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bodyweight squat</td>
+<td>Standing → Bottom → Standing</td>
+</tr>
+<tr>
+<td>Standing dumbbell shoulder press</td>
+<td>Starting → Overhead → Starting</td>
+</tr>
+</tbody>
+</table>
+<p>A repetition is counted after the required movement sequence
+is completed.</p>
+<p>Consecutive stable frames are required before accepting
+movement stage transitions to reduce sensitivity to
+temporary landmark fluctuations.</p>
+<h4 id="session-summary-and-repetition-history">Session summary and repetition history</h4>
+<p>The existing counter decides when a cycle completes. After a stable start,
+the logger begins on the first tracked departure from that position. It
+collects distinct warning messages through the confirmed return. A stable
+return before the target discards the attempt. Ten consecutive missing
+frames reset the counter's pending movement and discard pending warnings.
+Idle frames and ordinary coaching instructions do not produce entries.</p>
+<ul>
+<li><strong>With posture warnings</strong> (amber) means at least one observed knee or
+elbow imbalance (left-right difference above 20°), or extended elbows
+(at least 160°) with shoulder elevation below 150° during a press.
+A detected warning takes precedence over missing data. The entry retains
+both the original messages and a separate tracking sufficiency flag.</li>
+<li><strong>Uncertain</strong> (gray) means no warning was observed but a frame during
+the active cycle lacked valid tracking, both knee measurements for a
+squat, or both elbow and shoulder pairs for a press. Even one missing
+required measurement prevents a clear assessment.</li>
+<li><strong>No warnings detected</strong> (green) means all required measurements were
+available throughout the observed cycle and none of those rules fired.
+This does not establish correct or safe technique.</li>
+</ul>
+<p>The panel shows three recent entries, newest first. The full in-memory
+session stores exercise, repetition number, status, messages and tracking
+sufficiency. Press <strong>R</strong> in either mode to clear the session. Switching
+exercises on webcam also clears it. Resetting a recorded clip skips its
+whole-video prediction. Exiting discards history.</p>
+<p>The classifier never grades or gates individual repetitions. The architecture
+figure depicts the original pipeline. History reads the counter and posture
+outputs downstream without feeding back into either.</p>
+<h4 id="hyperparameters">Hyperparameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Framework</td>
+<td>TensorFlow/Keras</td>
+</tr>
+<tr>
+<td>Input features</td>
+<td>40</td>
+</tr>
+<tr>
+<td>Hidden layers</td>
+<td>64, 32</td>
+</tr>
+<tr>
+<td>Batch size</td>
+<td>16</td>
+</tr>
+<tr>
+<td>Learning rate</td>
+<td>0.001</td>
+</tr>
+<tr>
+<td>Maximum epochs</td>
+<td>50</td>
+</tr>
+<tr>
+<td>Actual epochs</td>
+<td>27</td>
+</tr>
+<tr>
+<td>Best epoch</td>
+<td>17</td>
+</tr>
+<tr>
+<td>Optimizer</td>
+<td>Adam</td>
+</tr>
+<tr>
+<td>Loss function</td>
+<td>Binary Cross-Entropy</td>
+</tr>
+<tr>
+<td>Hidden activation</td>
+<td>ReLU</td>
+</tr>
+<tr>
+<td>Output activation</td>
+<td>Sigmoid</td>
+</tr>
+<tr>
+<td>Early stopping monitor</td>
+<td>Validation loss</td>
+</tr>
+<tr>
+<td>Early stopping patience</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Random seed</td>
+<td>42</td>
+</tr>
+<tr>
+<td>Classification threshold</td>
+<td>0.5</td>
+</tr>
+</tbody>
+</table>
+<h3 id="training-code-snippet">Training Code Snippet</h3>
+<p>The selected MLP was trained in Google Colab using
+TensorFlow and Keras.</p>
+<p>The following snippet illustrates the selected model
+architecture and training configuration.</p>
+<pre><code class="language-python">import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+
+keras.utils.set_random_seed(42)
+
+model = keras.Sequential([
+    keras.Input(shape=(40,)),
+    layers.Dense(64, activation=&quot;relu&quot;),
+    layers.Dense(32, activation=&quot;relu&quot;),
+    layers.Dense(1, activation=&quot;sigmoid&quot;)
+], name=&quot;Formly_Cleaned_3D_MLP&quot;)
+
+model.compile(
+    optimizer=keras.optimizers.Adam(
+        learning_rate=0.001
+    ),
+    loss=&quot;binary_crossentropy&quot;,
+    metrics=[
+        keras.metrics.BinaryAccuracy(
+            name=&quot;accuracy&quot;
+        ),
+        keras.metrics.Precision(
+            name=&quot;precision&quot;
+        ),
+        keras.metrics.Recall(
+            name=&quot;recall&quot;
+        )
+    ]
+)
+
+early_stopping = keras.callbacks.EarlyStopping(
+    monitor=&quot;val_loss&quot;,
+    patience=10,
+    mode=&quot;min&quot;,
+    restore_best_weights=True
+)
+
+history = model.fit(
+    X_train_3d_clean,
+    y_train_3d_clean,
+    validation_data=(
+        X_val_3d_clean,
+        y_val_3d_clean
+    ),
+    epochs=50,
+    batch_size=16,
+    callbacks=[early_stopping],
+    shuffle=True
+)
+</code></pre>
+<p>The training snippet assumes that feature extraction,
+dataset preparation, imputation, and standardization
+have already been completed.</p>
+<p>The complete training workflow is available in:</p>
+<p><a href="notebooks/Formly_MLP_Training.ipynb">Formly MLP Training Notebook</a></p>
+<p>The trained model was exported as a Keras model and as
+NumPy inference parameters.</p>
+<p>The NumPy implementation reproduced all 48 validation
+classification decisions of the original Keras model,
+allowing local inference without installing TensorFlow.</p>
+<h2 id="experiments--results">Experiments &amp; Results</h2>
+<h3 id="experimental-setup">Experimental Setup</h3>
+<p>Model training and experimentation were conducted using
+Google Colab with TensorFlow and Keras.</p>
+<p>The integrated application was developed and tested
+locally using Python 3.13.7, OpenCV, MediaPipe, and NumPy.</p>
+<p>Eight model configurations were evaluated using the
+validation dataset.</p>
+<p>The selected model was subsequently evaluated using
+the retained held-out testing partition.</p>
+<h3 id="metrics">Metrics</h3>
+<p>The following metrics were used for evaluation:</p>
+<ul>
+<li>Accuracy</li>
+<li>Precision</li>
+<li>Recall</li>
+<li>F1-score</li>
+<li>Confusion matrix</li>
+<li>Repetition count agreement</li>
+<li>Mean absolute error</li>
+<li>Pose detection rate</li>
+<li>Valid tracking rate</li>
+<li>Processing frames per second (FPS)</li>
+</ul>
+<p>Bad Form is treated as the positive class for precision,
+recall, and F1-score.</p>
+<h3 id="model-comparison">Model Comparison</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align:right">Validation Accuracy</th>
+<th style="text-align:right">Validation F1-score</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline 2D MLP</td>
+<td style="text-align:right">58.33%</td>
+<td style="text-align:right">58.33%</td>
+</tr>
+<tr>
+<td>Smaller 2D MLP</td>
+<td style="text-align:right">54.17%</td>
+<td style="text-align:right">52.17%</td>
+</tr>
+<tr>
+<td>Dropout 2D MLP</td>
+<td style="text-align:right">43.75%</td>
+<td style="text-align:right">34.15%</td>
+</tr>
+<tr>
+<td>Exercise-Specific 2D MLPs</td>
+<td style="text-align:right">54.17%</td>
+<td style="text-align:right">47.62%</td>
+</tr>
+<tr>
+<td>Enhanced 2D MLP</td>
+<td style="text-align:right">50.00%</td>
+<td style="text-align:right">40.00%</td>
+</tr>
+<tr>
+<td>Original 3D MLP</td>
+<td style="text-align:right">64.58%</td>
+<td style="text-align:right">62.22%</td>
+</tr>
+<tr>
+<td>Cleaned 2D MLP</td>
+<td style="text-align:right">58.33%</td>
+<td style="text-align:right">58.33%</td>
+</tr>
+<tr>
+<td><strong>Cleaned 3D MLP</strong></td>
+<td style="text-align:right"><strong>62.50%</strong></td>
+<td style="text-align:right"><strong>62.50%</strong></td>
+</tr>
+</tbody>
+</table>
+<p><img src="../assets/images/model_comparison.png" alt="Model Comparison" /></p>
+<p><em>Figure 7. Validation performance of the eight evaluated
+model configurations.</em></p>
+<p>The Cleaned 3D MLP was selected because it achieved the
+highest validation F1-score.</p>
+<p>Although the Original 3D MLP achieved higher validation
+accuracy, the selected model achieved a slightly higher
+F1-score.</p>
+<p>The difference is small and does not establish a
+statistically significant improvement.</p>
+<p><img src="../assets/images/feature_representation_comparison.png" alt="Feature Representation Comparison" /></p>
+<p><em>Figure 8. Comparison of 2D and 3D feature representations.</em></p>
+<h3 id="training-performance">Training Performance</h3>
+<p>The selected model completed 27 training epochs, with
+the best validation loss obtained at epoch 17.</p>
+<p>Early stopping restored the model weights from the
+best epoch.</p>
+<table>
+<thead>
+<tr>
+<th>Training Information</th>
+<th style="text-align:right">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Actual epochs</td>
+<td style="text-align:right">27</td>
+</tr>
+<tr>
+<td>Best epoch</td>
+<td style="text-align:right">17</td>
+</tr>
+<tr>
+<td>Training time</td>
+<td style="text-align:right">14.08 seconds</td>
+</tr>
+<tr>
+<td>Best-epoch training accuracy</td>
+<td style="text-align:right">82.28%</td>
+</tr>
+<tr>
+<td>Validation accuracy</td>
+<td style="text-align:right">62.50%</td>
+</tr>
+<tr>
+<td>Validation loss</td>
+<td style="text-align:right">0.6711</td>
+</tr>
+</tbody>
+</table>
+<p><img src="../assets/images/selected_model_accuracy.png" alt="Training Accuracy" /></p>
+<p><em>Figure 9. Training and validation accuracy.</em></p>
+<p><img src="../assets/images/selected_model_loss.png" alt="Training Loss" /></p>
+<p><em>Figure 10. Training and validation loss.</em></p>
+<p>The difference between training and validation performance
+indicates limited generalization and possible overfitting.</p>
+<h3 id="posture-classification-results">Posture Classification Results</h3>
+<p>The selected model was evaluated using 48 validation
+recordings and 81 retained held-out testing recordings.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align:right">Validation</th>
+<th style="text-align:right">Held-Out Testing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Number of samples</td>
+<td style="text-align:right">48</td>
+<td style="text-align:right">81</td>
+</tr>
+<tr>
+<td>Correct predictions</td>
+<td style="text-align:right">30</td>
+<td style="text-align:right">47</td>
+</tr>
+<tr>
+<td>Incorrect predictions</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">34</td>
+</tr>
+<tr>
+<td>Accuracy</td>
+<td style="text-align:right">62.50%</td>
+<td style="text-align:right">58.02%</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td style="text-align:right">62.50%</td>
+<td style="text-align:right">56.82%</td>
+</tr>
+<tr>
+<td>Recall</td>
+<td style="text-align:right">62.50%</td>
+<td style="text-align:right">62.50%</td>
+</tr>
+<tr>
+<td>F1-score</td>
+<td style="text-align:right">62.50%</td>
+<td style="text-align:right">59.52%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="../assets/images/validation_test_comparison.png" alt="Validation and Testing Comparison" /></p>
+<p><em>Figure 11. Validation and held-out testing performance.</em></p>
+<p>The majority-class baseline achieved 50.62% accuracy
+on the retained testing partition.</p>
+<p>The selected model exceeded this baseline by approximately
+7.41 percentage points.</p>
+<p>However, its classification performance remains limited.</p>
+<h3 id="confusion-matrix">Confusion Matrix</h3>
+<p><img src="../assets/images/selected_model_confusion_matrix.png" alt="Validation Confusion Matrix" /></p>
+<p><em>Figure 12. Validation confusion matrix.</em></p>
+<table>
+<thead>
+<tr>
+<th>Actual / Predicted</th>
+<th style="text-align:right">Good Form</th>
+<th style="text-align:right">Bad Form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Good Form</td>
+<td style="text-align:right">22</td>
+<td style="text-align:right">19</td>
+</tr>
+<tr>
+<td>Bad Form</td>
+<td style="text-align:right">15</td>
+<td style="text-align:right">25</td>
+</tr>
+</tbody>
+</table>
+<p><img src="../assets/images/test_confusion_matrix.png" alt="Testing Confusion Matrix" /></p>
+<p><em>Figure 13. Held-out testing confusion matrix.</em></p>
+<p>The selected model correctly classified 25 of the 40
+bad-form recordings.</p>
+<p>However, 15 bad-form recordings were incorrectly
+classified as good form.</p>
+<p>This limitation is particularly important when interpreting
+the system's suitability for exercise posture assessment.</p>
+<h3 id="performance-by-exercise">Performance by Exercise</h3>
+<table>
+<thead>
+<tr>
+<th>Exercise</th>
+<th style="text-align:right">Samples</th>
+<th style="text-align:right">Accuracy</th>
+<th style="text-align:right">Precision</th>
+<th style="text-align:right">Recall</th>
+<th style="text-align:right">F1-score</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Squat</td>
+<td style="text-align:right">39</td>
+<td style="text-align:right">66.67%</td>
+<td style="text-align:right">63.64%</td>
+<td style="text-align:right">73.68%</td>
+<td style="text-align:right">68.29%</td>
+</tr>
+<tr>
+<td>Shoulder press</td>
+<td style="text-align:right">42</td>
+<td style="text-align:right">50.00%</td>
+<td style="text-align:right">50.00%</td>
+<td style="text-align:right">52.38%</td>
+<td style="text-align:right">51.16%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="results/figures/test_performance_by_exercise.png" alt="Performance by Exercise" /></p>
+<p><em>Figure 14. Held-out classification performance by exercise.</em></p>
+<p>The model demonstrated stronger classification performance
+for squats than for shoulder presses.</p>
+<h3 id="performance-by-camera-view">Performance by Camera View</h3>
+<table>
+<thead>
+<tr>
+<th>Camera View</th>
+<th style="text-align:right">Samples</th>
+<th style="text-align:right">Accuracy</th>
+<th style="text-align:right">Precision</th>
+<th style="text-align:right">Recall</th>
+<th style="text-align:right">F1-score</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Front</td>
+<td style="text-align:right">28</td>
+<td style="text-align:right">60.71%</td>
+<td style="text-align:right">58.82%</td>
+<td style="text-align:right">71.43%</td>
+<td style="text-align:right">64.52%</td>
+</tr>
+<tr>
+<td>Side</td>
+<td style="text-align:right">25</td>
+<td style="text-align:right">52.00%</td>
+<td style="text-align:right">50.00%</td>
+<td style="text-align:right">58.33%</td>
+<td style="text-align:right">53.85%</td>
+</tr>
+<tr>
+<td>Diagonal</td>
+<td style="text-align:right">28</td>
+<td style="text-align:right">60.71%</td>
+<td style="text-align:right">61.54%</td>
+<td style="text-align:right">57.14%</td>
+<td style="text-align:right">59.26%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="results/figures/test_performance_by_camera_view.png" alt="Performance by Camera View" /></p>
+<p><em>Figure 15. Held-out classification performance by camera view.</em></p>
+<p>The results indicate that classification performance
+varies across camera viewpoints.</p>
+<p>The side-view recordings produced the lowest testing
+accuracy among the three evaluated viewpoints.</p>
+<h3 id="repetition-counting-results">Repetition Counting Results</h3>
+<p>Repetition counting was evaluated using 12 selected
+held-out recordings covering both exercises, both
+classification labels, and all three camera viewpoints.</p>
+<p>Manual repetition counts were recorded by one observer
+before automated evaluation.</p>
+<p>Count agreement was calculated using:</p>
+<p>Count Agreement = max(0, 1 - Total Absolute Error /
+Total Manual Repetitions) × 100%</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align:right">Squat</th>
+<th style="text-align:right">Shoulder Press</th>
+<th style="text-align:right">Overall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Videos</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">12</td>
+</tr>
+<tr>
+<td>Manual repetitions</td>
+<td style="text-align:right">86</td>
+<td style="text-align:right">73</td>
+<td style="text-align:right">159</td>
+</tr>
+<tr>
+<td>Predicted repetitions</td>
+<td style="text-align:right">79</td>
+<td style="text-align:right">30</td>
+<td style="text-align:right">109</td>
+</tr>
+<tr>
+<td>Total absolute error</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">43</td>
+<td style="text-align:right">50</td>
+</tr>
+<tr>
+<td>Mean absolute error</td>
+<td style="text-align:right">1.17</td>
+<td style="text-align:right">7.17</td>
+<td style="text-align:right">4.17</td>
+</tr>
+<tr>
+<td>Count agreement</td>
+<td style="text-align:right">91.86%</td>
+<td style="text-align:right">41.10%</td>
+<td style="text-align:right">68.55%</td>
+</tr>
+<tr>
+<td>Exact count matches</td>
+<td style="text-align:right">1/6</td>
+<td style="text-align:right">0/6</td>
+<td style="text-align:right">1/12</td>
+</tr>
+</tbody>
+</table>
+<p><img src="../assets/images/repetition_count_comparison.png" alt="Repetition Count Comparison" /></p>
+<p><em>Figure 16. Comparison of manual and predicted repetition counts.</em></p>
+<p><img src="results/figures/repetition_count_agreement.png" alt="Repetition Count Agreement" /></p>
+<p><em>Figure 17. Repetition count agreement by exercise.</em></p>
+<p>The system achieved substantially better repetition
+counting performance for squats than for shoulder presses.</p>
+<p>Count agreement measures aggregate counting error rather
+than individual repetition detection accuracy.</p>
+<h3 id="development-and-held-out-evaluation">Development and Held-Out Evaluation</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align:right">Development</th>
+<th style="text-align:right">Held-Out Testing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Videos</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">12</td>
+</tr>
+<tr>
+<td>Manual repetitions</td>
+<td style="text-align:right">26</td>
+<td style="text-align:right">159</td>
+</tr>
+<tr>
+<td>Predicted repetitions</td>
+<td style="text-align:right">25</td>
+<td style="text-align:right">109</td>
+</tr>
+<tr>
+<td>Total absolute error</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">50</td>
+</tr>
+<tr>
+<td>Count agreement</td>
+<td style="text-align:right">96.15%</td>
+<td style="text-align:right">68.55%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="results/figures/repetition_development_test_comparison.png" alt="Development and Testing Comparison" /></p>
+<p><em>Figure 18. Development and held-out repetition count agreement.</em></p>
+<p>The development recordings were used during movement
+threshold adjustment and are therefore not considered
+independent test samples.</p>
+<p>The lower held-out performance indicates that the
+movement thresholds do not generalize equally well
+across exercise recordings.</p>
+<h3 id="real-time-processing-performance">Real-Time Processing Performance</h3>
+<p>The headless repetition counting pipeline was evaluated
+using the 12 selected held-out recordings.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align:right">Squat</th>
+<th style="text-align:right">Shoulder Press</th>
+<th style="text-align:right">Overall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Processed frames</td>
+<td style="text-align:right">2,751</td>
+<td style="text-align:right">2,875</td>
+<td style="text-align:right">5,626</td>
+</tr>
+<tr>
+<td>Pose detection rate</td>
+<td style="text-align:right">96.51%</td>
+<td style="text-align:right">96.97%</td>
+<td style="text-align:right">96.75%</td>
+</tr>
+<tr>
+<td>Valid tracking rate</td>
+<td style="text-align:right">96.51%</td>
+<td style="text-align:right">96.00%</td>
+<td style="text-align:right">96.25%</td>
+</tr>
+<tr>
+<td>Processing FPS</td>
+<td style="text-align:right">32.78</td>
+<td style="text-align:right">31.78</td>
+<td style="text-align:right">32.26</td>
+</tr>
+</tbody>
+</table>
+<p><img src="../assets/images/repetition_processing_fps.png" alt="Processing Performance" /></p>
+<p><em>Figure 19. Headless processing speed by exercise.</em></p>
+<p>The headless evaluation excludes graphical interface
+rendering and MLP inference.</p>
+<p>Pose detection rate represents the proportion of frames
+containing detected landmarks rather than landmark
+localization accuracy.</p>
+<h3 id="integrated-application-testing">Integrated Application Testing</h3>
+<p>The integrated application was tested using both
+webcam input and recorded exercise videos.</p>
+<h4 id="recorded-video-testing">Recorded Video Testing</h4>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align:right">Squat</th>
+<th style="text-align:right">Shoulder Press</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Processed frames</td>
+<td style="text-align:right">467</td>
+<td style="text-align:right">460</td>
+</tr>
+<tr>
+<td>Manual repetitions</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">12</td>
+</tr>
+<tr>
+<td>Predicted repetitions</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">11</td>
+</tr>
+<tr>
+<td>Pose detection rate</td>
+<td style="text-align:right">95.93%</td>
+<td style="text-align:right">100.00%</td>
+</tr>
+<tr>
+<td>Processing FPS</td>
+<td style="text-align:right">15.75</td>
+<td style="text-align:right">18.09</td>
+</tr>
+<tr>
+<td>Dataset label</td>
+<td style="text-align:right">Good Form</td>
+<td style="text-align:right">Good Form</td>
+</tr>
+<tr>
+<td>MLP prediction</td>
+<td style="text-align:right">Good Form</td>
+<td style="text-align:right">Bad Form</td>
+</tr>
+</tbody>
+</table>
+<p>The recorded shoulder press was incorrectly classified
+relative to its dataset label.</p>
+<p>These recordings were used for development demonstrations
+and do not replace the held-out testing results.</p>
+<h4 id="webcam-testing">Webcam Testing</h4>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align:right">Squat</th>
+<th style="text-align:right">Shoulder Press</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Processed frames</td>
+<td style="text-align:right">1,805</td>
+<td style="text-align:right">1,175</td>
+</tr>
+<tr>
+<td>Counted repetitions</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">8</td>
+</tr>
+<tr>
+<td>Pose detection rate</td>
+<td style="text-align:right">99.89%</td>
+<td style="text-align:right">100.00%</td>
+</tr>
+<tr>
+<td>Valid tracking rate</td>
+<td style="text-align:right">47.70%</td>
+<td style="text-align:right">77.62%</td>
+</tr>
+<tr>
+<td>Processing FPS</td>
+<td style="text-align:right">14.07</td>
+<td style="text-align:right">16.08</td>
+</tr>
+</tbody>
+</table>
+<p>Webcam testing verified the functionality of live pose
+detection, posture feedback, movement tracking, and
+repetition counting.</p>
+<p>The webcam sessions were not independently annotated
+for classification or repetition counting accuracy.</p>
+<h3 id="software-testing">Software Testing</h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th style="text-align:right">Passed Tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2D joint angle calculation</td>
+<td style="text-align:right">4</td>
+</tr>
+<tr>
+<td>3D joint angle calculation</td>
+<td style="text-align:right">6</td>
+</tr>
+<tr>
+<td>Movement analysis</td>
+<td style="text-align:right">10</td>
+</tr>
+<tr>
+<td>Posture analysis</td>
+<td style="text-align:right">7</td>
+</tr>
+<tr>
+<td>Posture classification</td>
+<td style="text-align:right">11</td>
+</tr>
+<tr>
+<td>Repetition counting</td>
+<td style="text-align:right">15</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align:right"><strong>53</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The original suite contained 53 tests. The final suite also covers history
+(16), live inference and compatibility (20), recorded summaries (6) and
+webcam summaries (2). All <strong>97 regression tests passed</strong>. They check software
+behavior and do not measure exercise assessment accuracy.</p>
+<h3 id="demo">Demo</h3>
+<p><a href="https://drive.google.com/file/d/1lLX2TaD-fcrYWLFT4HOddo7fMGiLEV46/view?usp=sharing">Watch the Formly Final Presentation and Demonstration</a></p>
+<p>Both clips are screen recordings of <strong>webcam mode</strong>. The recordings show
+the application in use and are separate from the independent evaluation.
+The screenshots capture intermediate states. The table uses the final
+summary visible at the end of each recording.</p>
+<table>
+<thead>
+<tr>
+<th>Final webcam summary</th>
+<th style="text-align:right">Bodyweight squat</th>
+<th style="text-align:right">Standing shoulder press</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Repetitions counted by Formly</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">13</td>
+</tr>
+<tr>
+<td>No warnings detected</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">8</td>
+</tr>
+<tr>
+<td>With posture warnings</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">5</td>
+</tr>
+<tr>
+<td>Uncertain</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>Pose detection rate</td>
+<td style="text-align:right">100.00%</td>
+<td style="text-align:right">100.00%</td>
+</tr>
+<tr>
+<td>Valid tracking rate</td>
+<td style="text-align:right">98.19%</td>
+<td style="text-align:right">100.00%</td>
+</tr>
+<tr>
+<td>Processing FPS</td>
+<td style="text-align:right">18.23</td>
+<td style="text-align:right">17.82</td>
+</tr>
+</tbody>
+</table>
+<p>These totals describe the counter's output. There is no independent
+repetition-level annotation for these demonstrations. An entry without a
+warning means only that the supported rules found no issue with the available
+measurements. Neither frame coverage metric measures classification accuracy.</p>
+<h4 id="bodyweight-squat">Bodyweight squat</h4>
+<p><img src="../assets/images/Squat.png" alt="Formly at the bottom of a squat with six completed cycles" /></p>
+<p><em>Figure 20. Six repetitions had been counted. The live window showed Good Form
+with a 35.4% Bad Form score. Five earlier repetitions carried warnings.</em></p>
+<p><a href="https://drive.google.com/file/d/169Z9v3E8ukBU1doYIoe5npodiZ-sZQZi/view?usp=drive_link">Watch the Bodyweight Squat Demonstration on Google Drive</a></p>
+<p>In the recording, the rolling label changes from Good Form to Bad
+Form. The final summary shows 11 counted cycles, including one uncertain entry.</p>
+<h4 id="standing-shoulder-press">Standing shoulder press</h4>
+<p><img src="../assets/images/Shoulder_Press.png" alt="Formly at the starting position with seven completed presses" /></p>
+<p><em>Figure 21. Seven presses had been counted. The live window showed Good Form
+with a 44.3% Bad Form score. Five entries had no warning and two had warnings.</em></p>
+<p><a href="https://drive.google.com/file/d/13oqzQ4qdwx5b3DhbMaNauxmPggrBaI3v/view?usp=drive_link">Watch the Standing Shoulder Press Demonstration on Google Drive</a></p>
+<p>In the recording, the label changes from Good Form to Bad Form
+and back. The counter finishes at 13. Neither webcam summary assigns an
+overall form label.</p>
+<p>The <a href="../index.html#demo">presentation</a> streams each demonstration from Google Drive.
+Use <strong>Open in Google Drive</strong> if embedded playback is unavailable. Playback does not rerun the classifier.</p>
+<h2 id="discussion">Discussion</h2>
+<h3 id="strengths">Strengths</h3>
+<ul>
+<li>Formly integrates pose estimation, joint angle calculation,
+posture feedback, classification, and repetition counting
+into a single application.</li>
+<li>The system supports webcam input and recorded exercise videos.</li>
+<li>The lightweight MLP contains only 4,737 trainable parameters.</li>
+<li>NumPy inference eliminates the need to install TensorFlow
+for local application execution.</li>
+<li>The dataset includes multiple camera viewpoints and both
+Good Form and Bad Form recordings.</li>
+<li>Participant-identifier-based splitting and exact duplicate
+auditing were performed to reduce dataset leakage.</li>
+<li>The system achieved 91.86% squat repetition count agreement
+on the selected held-out recordings.</li>
+<li>All 97 final software tests passed.</li>
+</ul>
+<h3 id="limitations">Limitations</h3>
+<ul>
+<li>
+<p>The session log has no independently measured per-repetition accuracy.
+A brief tracking error may trigger a warning, and missed cycles have
+no entry. Original classification and count metrics do not assess this feature.</p>
+</li>
+<li>
+<p>The dataset contains a limited number of participant
+identifiers.</p>
+</li>
+<li>
+<p>Duplicate recordings and conflicting classification labels
+affect dataset reliability.</p>
+</li>
+<li>
+<p>Participant identifiers do not guarantee actual participant
+independence.</p>
+</li>
+<li>
+<p>Exact duplicate detection cannot identify all possible
+near-duplicate recordings.</p>
+</li>
+<li>
+<p>The selected MLP achieved only 58.02% held-out testing
+accuracy.</p>
+</li>
+<li>
+<p>Fifteen bad-form testing recordings were incorrectly
+classified as good form.</p>
+</li>
+<li>
+<p>Classification performance varies across exercise types
+and camera viewpoints.</p>
+</li>
+<li>
+<p>MediaPipe world landmarks represent estimated rather than
+directly measured 3D coordinates.</p>
+</li>
+<li>
+<p>The MLP was trained using whole-video statistical features,
+while live classification uses rolling movement windows.</p>
+</li>
+<li>
+<p>Live rolling-window classification has not been independently
+evaluated.</p>
+</li>
+<li>
+<p>Exact feature parity between offline feature extraction and
+integrated application inference has not been established.</p>
+</li>
+<li>
+<p>Shoulder press repetition counting achieved only 41.10%
+count agreement on held-out recordings.</p>
+</li>
+<li>
+<p>Manual repetition counts were provided by one observer.</p>
+</li>
+<li>
+<p>Rule-based feedback evaluates selected joint angle conditions
+rather than comprehensive exercise technique.</p>
+</li>
+<li>
+<p>Processing performance depends on hardware, camera
+resolution, and interface rendering.</p>
+</li>
+</ul>
+<h3 id="insights">Insights</h3>
+<h4 id="2d-and-3d-feature-representations">2D and 3D Feature Representations</h4>
+<p>The evaluated 3D models achieved higher validation
+classification accuracy than their corresponding 2D models.</p>
+<p>This suggests that estimated 3D joint relationships may
+provide useful information for exercise posture classification.</p>
+<p>However, the limited dataset and validation size prevent
+strong conclusions about generalization.</p>
+<h4 id="dataset-cleaning-1">Dataset Cleaning</h4>
+<p>Removing conflicting duplicate training recordings improved
+the consistency of the training dataset.</p>
+<p>However, duplicate removal did not consistently improve
+classification accuracy.</p>
+<p>This indicates that dataset cleaning is important for
+evaluation reliability but does not necessarily guarantee
+better predictive performance.</p>
+<h4 id="exercise-specific-performance">Exercise-Specific Performance</h4>
+<p>Squats achieved higher classification and repetition
+counting performance than shoulder presses.</p>
+<p>The substantial shoulder press undercount suggests that
+the current movement stage thresholds require further
+investigation.</p>
+<h4 id="development-and-testing-performance">Development and Testing Performance</h4>
+<p>Repetition count agreement decreased from 96.15% on
+development recordings to 68.55% on held-out recordings.</p>
+<p>This demonstrates the importance of evaluating the system
+using recordings that were not used for threshold adjustment.</p>
+<h4 id="real-time-classification">Real-Time Classification</h4>
+<p>Whole-video statistical features provide a summary of
+movement throughout an exercise recording.</p>
+<p>Applying the same model to shorter live movement windows
+introduces a difference between training and application
+conditions.</p>
+<p>Therefore, live MLP predictions are presented as experimental
+supplementary information rather than definitive posture
+assessments.</p>
+<h4 id="webcam-prediction-availability">Webcam prediction availability</h4>
+<p>This application update addresses idle frames and incomplete poses. It
+does not change the trained model or the earlier independent evaluation.
+The interface reports the state of the current window.</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Waiting for exercise movement</td>
+<td>Start in Standing or Starting, then begin the exercise.</td>
+</tr>
+<tr>
+<td>Collecting movement data</td>
+<td>Movement began but the window is still filling.</td>
+</tr>
+<tr>
+<td>Insufficient movement data</td>
+<td>Tracking or coverage is inadequate, or sampling is too sparse.</td>
+</tr>
+<tr>
+<td>Good Form / Bad Form</td>
+<td>The existing classifier scored an eligible window at its original 0.50 threshold.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Movement and freshness.</strong> After the counter recognizes a stable start,
+collection begins on a sampled departure with at least 10° of knee flexion
+or increased shoulder elevation relative to the last sampled starting
+position. This small change helps ignore boundary jitter. It is an
+inference heuristic, not a new counting threshold. Up to half a second
+of starting context is retained, along with holds, targets and returns.
+Partial movements can qualify without completing a repetition.</p>
+<p>The window expires after three seconds without another 10° change in
+either direction, allowing brief pauses while limiting idle carryover.
+A frame gap of at least one second, loss of the counter's starting state,
+R or an exercise switch also clears the window. After a long hold, return
+to the start and move again. Pose noise can mimic movement and very slow
+movements can time out.</p>
+<p><strong>Coverage.</strong> The application targets 10 samples per second and skips missed
+slots. It keeps at most 100 samples younger than ten seconds. To score:</p>
+<ul>
+<li>Both knees and hips for squats, or both elbows and shoulders for presses,
+must be available together on the current frame and on at least 50
+samples covering at least 80% of the window.</li>
+<li>Each of the other four angles must appear in at least half the samples.
+This preserves context for all 40 inputs while tolerating more gaps away
+from the exercise joints. The stricter simultaneous requirement limits
+reliance on one-sided measurements. Side views can lose eligibility.</li>
+<li>The first 50 samples take about five seconds at the target rate.
+Scores refresh approximately once per second while eligible. A loss of
+eligibility clears the displayed prediction immediately. Recovery requires
+a fresh score. The checks do not inspect either class probability.</li>
+</ul>
+<p>These are engineering safeguards, not validated cutoffs. Webcam pose
+estimation now uses unmirrored frames. Only the finished video and skeleton
+are reflected, leaving anatomical labels intact. This can change pose
+estimates, counts and warnings even with identical downstream rules.
+The counter, feedback and history continue operating without an MLP score.</p>
+<p><strong>Comparison with training.</strong> Offline extraction samples frames before pose
+estimation. The application estimates poses on every processed frame and
+then samples angles. The webcam summarizes recent movement. Recorded mode
+still summarizes the entire uninterrupted clip at the end. Both paths use
+the original eight angles, five statistics, feature order, training medians,
+scaler and class mapping. The live gate has no independently measured
+classification accuracy.</p>
+<p><strong>Supplementary replay check.</strong> I used the first available cleaned training
+clip for each exercise, form label and view combination (12 clips). Both
+pipelines replayed 5,646 frames on the video clock. The comparison sampled
+the displayed decision at one-second intervals including time zero.</p>
+<table>
+<thead>
+<tr>
+<th>Display checks</th>
+<th style="text-align:right">Previous webcam path</th>
+<th style="text-align:right">Phase 11</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Good Form</td>
+<td style="text-align:right">138</td>
+<td style="text-align:right">135</td>
+</tr>
+<tr>
+<td>Bad Form</td>
+<td style="text-align:right">165</td>
+<td style="text-align:right">62</td>
+</tr>
+<tr>
+<td>Unavailable</td>
+<td style="text-align:right">81</td>
+<td style="text-align:right">187</td>
+</tr>
+<tr>
+<td>Total</td>
+<td style="text-align:right">384</td>
+<td style="text-align:right">384</td>
+</tr>
+</tbody>
+</table>
+<p>All four side views remained unavailable under the new gate. The original
+and refined orientations gave equal repetition totals on six clips and
+equal status totals on two. Replaying identical landmark-derived inputs
+through the counter and history reproduced the same entries. Mirroring
+before pose estimation can change the underlying measurements. There were
+no manual count references in this comparison. These training clips,
+overlapping windows and changes in availability cannot demonstrate an
+accuracy improvement.</p>
+<h4 id="webcam-session-summary">Webcam session summary</h4>
+<p>Press <strong>Q</strong> or <strong>Esc</strong> to finish the exercise and review repetition totals,
+warning categories, pose detection rate, valid tracking rate and processing
+FPS. Press <strong>Q</strong> or <strong>Esc</strong> again to exit.</p>
+<p>Formly explored full-session webcam classification and discontinued it
+because aggregating an entire session could give an assessment inconsistent
+with the live rolling window. Webcam mode now runs only the experimental
+movement-aware rolling classifier. Both predicted labels remain visible
+during exercise. Only uninterrupted recorded videos receive a final
+full-video prediction and Bad-form score.</p>
+<h2 id="ethical-considerations">Ethical Considerations</h2>
+<h3 id="dataset-bias">Dataset Bias</h3>
+<p>The dataset contains a limited number of participant
+identifiers and recording environments.</p>
+<p>Its representation of different body types, mobility
+levels, ages, and exercise experience has not been
+established.</p>
+<p>Consequently, the system may not perform consistently
+across all users.</p>
+<h3 id="privacy">Privacy</h3>
+<p>Exercise recordings may contain identifiable individuals
+and private surroundings.</p>
+<p>The original dataset videos, individual extracted feature
+records, and detailed participant-level evaluation records
+are not redistributed through the project repository.</p>
+<p>Webcam processing is performed locally. Screenshots are
+saved locally when requested by the user.</p>
+<p>Any publicly shared screenshots or demonstration recordings
+should be reviewed for identifiable people and private
+information before publication.</p>
+<h3 id="exercise-safety">Exercise Safety</h3>
+<p>Incorrect posture classification may provide misleading
+feedback.</p>
+<p>The selected model incorrectly classified several bad-form
+recordings as good form, demonstrating that its predictions
+cannot be treated as reliable exercise safety assessments.</p>
+<p>Formly is intended as an academic prototype and supplementary
+exercise monitoring tool.</p>
+<p>It is not intended to replace professional exercise
+instruction, medical advice, or individualized assessment.</p>
+<h3 id="potential-misuse">Potential Misuse</h3>
+<p>Human pose estimation technologies may be repurposed for
+unauthorized monitoring or surveillance.</p>
+<p>Formly is designed for voluntary exercise monitoring and
+should not be used to record or analyze individuals without
+appropriate consent.</p>
+<h3 id="dataset-attribution">Dataset Attribution</h3>
+<p>The dataset used in this project is distributed under the
+Creative Commons Attribution 4.0 International license.</p>
+<p><strong>Dataset:</strong> A Multi-View Raw Video Dataset of Seven Fitness
+Exercises with Good/Bad Form Labels, Version 3.</p>
+<p><strong>Contributors:</strong> Duddela Sai Prashanth, Priya Kamath,
+Rakshith Bhandary, S Ashlesh Pai, Pratham PN, Advith P,
+and Abhishek Mashetty.</p>
+<p><strong>Source:</strong>
+<a href="https://data.mendeley.com/datasets/kgbb3yn47p/3">https://data.mendeley.com/datasets/kgbb3yn47p/3</a></p>
+<p><strong>DOI:</strong>
+<a href="https://doi.org/10.17632/kgbb3yn47p.3">https://doi.org/10.17632/kgbb3yn47p.3</a></p>
+<p><strong>License:</strong>
+<a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a></p>
+<p>Dataset modifications include exercise selection,
+participant-identifier-based splitting, duplicate exclusion,
+frame extraction, joint angle calculation, statistical
+feature extraction, and visualization overlays.</p>
+<p>Figures containing dataset recordings are derived from
+the original dataset with frame extraction and, where
+applicable, pose landmark and joint angle overlays.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Formly demonstrates the integration of computer vision,
+joint angle analysis, lightweight posture classification,
+and automatic repetition counting for bodyweight squats
+and standing dumbbell shoulder presses.</p>
+<p>The system successfully processes webcam input and
+recorded exercise videos using a pre-trained MediaPipe
+Pose Landmarker and a separately trained MLP.</p>
+<p>Among the eight evaluated model configurations, the
+Cleaned 3D MLP achieved the highest validation F1-score
+of 62.50%. Its held-out testing accuracy was 58.02%,
+with an F1-score of 59.52%.</p>
+<p>The repetition counting component achieved an overall
+count agreement of 68.55%, with stronger performance
+for squats at 91.86% compared with shoulder presses
+at 41.10%.</p>
+<p>The headless repetition counting pipeline achieved an
+average processing speed of 32.26 FPS, demonstrating
+the feasibility of camera-based movement processing
+on the development hardware.</p>
+<p>Although the project achieved its primary implementation
+objectives, the evaluation identified limitations in
+classification generalization, live posture assessment,
+and shoulder press repetition counting.</p>
+<p>Future improvements include:</p>
+<ol>
+<li>Expanding the dataset with more diverse and consistently
+labeled exercise recordings.</li>
+<li>Improving exercise-specific movement stage detection,
+particularly for shoulder presses.</li>
+<li>Investigating temporal classification models and
+independently evaluating shorter live movement windows.</li>
+</ol>
+<h2 id="installation">Installation</h2>
+<h3 id="prerequisites">Prerequisites</h3>
+<ul>
+<li>Python 3.13</li>
+<li>Git</li>
+<li>Webcam for live exercise monitoring</li>
+<li>Internet connection for dependency installation and downloading the MediaPipe pose model</li>
+</ul>
+<p>The application was developed and tested using Python 3.13.7 on Windows.</p>
+<p>The following installation commands are intended for Windows PowerShell.</p>
+<h3 id="1-clone-the-repository">1. Clone the Repository</h3>
+<pre><code class="language-powershell">git clone https://github.com/Kris2103/student-csc173-repository.git
+cd student-csc173-repository/final-project
+</code></pre>
+<h3 id="2-create-a-virtual-environment">2. Create a Virtual Environment</h3>
+<pre><code class="language-powershell">py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+</code></pre>
+<p>The virtual environment isolates the project's dependencies from the system Python installation and other Python projects.</p>
+<h3 id="3-install-dependencies">3. Install Dependencies</h3>
+<pre><code class="language-powershell">python -m pip install -r requirements.txt
+python -m pip check
+</code></pre>
+<p><strong>requirements.txt:</strong></p>
+<pre><code class="language-text">absl-py==2.5.1
+certifi==2026.11.20
+cffi==2.1.1
+contourpy==1.4.0
+cycler==0.12.1
+flatbuffers==25.12.19
+fonttools==4.69.1
+kiwisolver==1.5.1
+matplotlib==3.11.2
+mediapipe==1.3.0
+numpy==2.5.5
+opencv-contrib-python==5.1.0.95
+packaging==26.4
+pillow==13.0.0
+pycparser==3.12
+pyparsing==3.3.3
+python-dateutil==4.0.0
+sounddevice==0.5.6
+tzdata==2026.6
+</code></pre>
+<p>Use the repository's actual <a href="requirements.txt">requirements.txt</a> when installing dependencies.</p>
+<h3 id="4-download-model-weights">4. Download Model Weights</h3>
+<p>The trained MLP files are included in the <code>models/</code> directory.</p>
+<p>The pretrained MediaPipe Pose Landmarker model must be downloaded separately.</p>
+<pre><code class="language-powershell">New-Item -ItemType Directory -Force .\models
+
+Invoke-WebRequest `
+    -Uri &quot;https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task&quot; `
+    -OutFile &quot;.\models\pose_landmarker_lite.task&quot;
+</code></pre>
+<p>The expected model files are:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pose_landmarker_lite.task</code></td>
+<td>Pretrained MediaPipe pose estimation model</td>
+</tr>
+<tr>
+<td><code>formly_mlp_final.keras</code></td>
+<td>Trained Keras classification model</td>
+</tr>
+<tr>
+<td><code>formly_mlp_final.npz</code></td>
+<td>NumPy inference parameters</td>
+</tr>
+<tr>
+<td><code>model_metadata.json</code></td>
+<td>Model configuration and evaluation results</td>
+</tr>
+</tbody>
+</table>
+<p>TensorFlow is required for model training in Google Colab but is not required for local application inference.</p>
+<p>The application uses the exported NumPy inference parameters to perform posture classification locally.</p>
+<h3 id="5-run-the-application">5. Run the Application</h3>
+<h4 id="webcam-mode">Webcam Mode</h4>
+<p>Run bodyweight squat monitoring using the webcam:</p>
+<pre><code class="language-powershell">python main.py --exercise squat
+</code></pre>
+<p>Squat is the default exercise, so the following command also works:</p>
+<pre><code class="language-powershell">python main.py
+</code></pre>
+<p>Run standing shoulder press monitoring using the webcam:</p>
+<pre><code class="language-powershell">python main.py --exercise shoulder
+</code></pre>
+<p>Select another camera if multiple cameras are available:</p>
+<pre><code class="language-powershell">python main.py --camera 1
+</code></pre>
+<p>The webcam mode provides live body landmark visualization, joint angle measurements, rule-based posture feedback, experimental movement-aware MLP classification, and automatic repetition counting.</p>
+<p>The application also maintains a history of completed repetitions and their associated rule-based posture warning categories during the current session.</p>
+<p>Press <code>Q</code> or <code>Esc</code> to finish webcam capture and display the session summary. Press <code>Q</code> or <code>Esc</code> again to close the summary.</p>
+<h4 id="recorded-video-mode">Recorded Video Mode</h4>
+<p>Analyze a squat recording:</p>
+<pre><code class="language-powershell">python main.py --exercise squat --video &quot;path/to/video.mp4&quot;
+</code></pre>
+<p>Analyze a shoulder press recording:</p>
+<pre><code class="language-powershell">python main.py --exercise shoulder --video &quot;path/to/video.mp4&quot;
+</code></pre>
+<p>Replace <code>path/to/video.mp4</code> with the actual path of an existing video file.</p>
+<p>The recorded video mode provides body landmark visualization, joint angle analysis, rule-based posture feedback, and automatic repetition counting during playback.</p>
+<p>Allow the recorded video to finish naturally to obtain the whole-video MLP classification in the session summary.</p>
+<p>The recorded video summary includes repetition counts, posture warning categories, pose detection rate, valid tracking rate, processing performance, and the whole-video MLP classification result when available.</p>
+<p>Press <code>Q</code> or <code>Esc</code> to close the summary.</p>
+<h3 id="6-keyboard-controls">6. Keyboard Controls</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td>Select bodyweight squat</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>Select standing shoulder press</td>
+</tr>
+<tr>
+<td><code>R</code></td>
+<td>Reset the current session, repetition history, and movement tracking</td>
+</tr>
+<tr>
+<td><code>S</code></td>
+<td>Start a five-second screenshot countdown</td>
+</tr>
+<tr>
+<td><code>Q</code> or <code>Esc</code></td>
+<td>Finish webcam capture and display the summary, stop recorded playback early, or close an open summary</td>
+</tr>
+</tbody>
+</table>
+<p>Exercise switching is available in webcam mode only.</p>
+<p>Screenshots are saved in the local <code>images/</code> directory.</p>
+<p>Session summaries and repetition histories are maintained during application execution and are not permanently stored in a database.</p>
+<h3 id="7-run-unit-tests">7. Run Unit Tests</h3>
+<p>Run the regression test suite from the <code>final-project/</code> directory:</p>
+<pre><code class="language-powershell">python -m unittest discover -s tests -p &quot;test_*.py&quot; -v
+</code></pre>
+<p>The final regression suite contains 97 tests covering joint angle calculation, movement analysis, posture analysis, posture classification, repetition counting, repetition history, live inference, recorded video summaries, and webcam summaries.</p>
+<p>All 97 regression tests passed during final software verification.</p>
+<p>These tests evaluate software behavior and implementation correctness rather than exercise posture classification or repetition detection accuracy.</p>
+<h3 id="project-structure">Project Structure</h3>
+<p>The following structure shows the main files and directories associated with the Formly final project.</p>
+<pre><code class="language-text">student-csc173-repository/
+|
+|-- docs/
+|   |-- GitHub Pages presentation files
+|
+|-- final-project/
+    |
+    |-- main.py
+    |-- README.md
+    |-- requirements.txt
+    |-- .gitignore
+    |
+    |-- src/
+    |   |-- dataset_preparation.py
+    |   |-- dataset_split.py
+    |   |-- pose_detector.py
+    |   |-- angle_calculator.py
+    |   |-- angle_calculator_3d.py
+    |   |-- feature_extraction.py
+    |   |-- feature_extraction_3d.py
+    |   |-- posture_analyzer.py
+    |   |-- movement_analyzer.py
+    |   |-- repetition_counter.py
+    |   |-- repetition_history.py
+    |   |-- live_inference.py
+    |   |-- posture_classifier.py
+    |
+    |-- models/
+    |   |-- README.md
+    |   |-- formly_mlp_final.keras
+    |   |-- formly_mlp_final.npz
+    |   |-- model_metadata.json
+    |
+    |-- notebooks/
+    |   |-- Formly_MLP_Training.ipynb
+    |   |-- Formly_MLP_Training.html
+    |
+    |-- results/
+    |   |-- figures/
+    |   |-- Aggregate evaluation CSV files
+    |
+    |-- tests/
+    |
+    |-- images/
+</code></pre>
+<p>The original dataset, downloaded MediaPipe model, virtual environment, and individual feature records are retained locally and excluded from version control.</p>
+<p>The trained MLP model and its NumPy inference parameters are included in the repository, allowing the application to run without retraining the classifier.</p>
+<p>Full training and evaluation reproduction requires the original dataset, locally extracted features, duplicate exclusions, and manual repetition count references.</p>
+<p>The complete model training workflow is available in the <a href="notebooks/Formly_MLP_Training.ipynb">Formly MLP Training Notebook</a>.</p>
+<p>An HTML version of the training notebook is also available in <a href="notebooks/Formly_MLP_Training.html">Formly_MLP_Training.html</a>.</p>
+<h2 id="references">References</h2>
+<p>[1] S. P. Kumaresan and W. I. W. W. N. Asmawi,
+&quot;Real-Time Posture Monitoring for Effective Exercise
+Using MediaPipe Python,&quot; <em>Journal of Informatics and
+Web Engineering</em>, 2026.
+<a href="https://doi.org/10.33093/jiwe.2026.5.1.15">https://doi.org/10.33093/jiwe.2026.5.1.15</a></p>
+<p>[2] V. Bazarevsky et al., &quot;BlazePose: On-device
+Real-time Body Pose Tracking,&quot; arXiv, 2020.
+<a href="https://doi.org/10.48550/arxiv.2006.10204">https://doi.org/10.48550/arxiv.2006.10204</a></p>
+<p>[3] D. S. Prashanth et al., &quot;A Multi-View Raw Video
+Dataset of Seven Fitness Exercises with Good/Bad Form
+Labels,&quot; Mendeley Data, Version 3, 2026.
+<a href="https://doi.org/10.17632/kgbb3yn47p.3">https://doi.org/10.17632/kgbb3yn47p.3</a></p>
+<p>[4] Google, &quot;MediaPipe Pose Landmarker.&quot;
+<a href="https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker">https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker</a></p>
+<p>[5] OpenCV, &quot;OpenCV-Python Tutorials.&quot;
+<a href="https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html">https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html</a></p>
+<h2 id="github-pages">GitHub Pages</h2>
+<p><a href="https://kris2103.github.io/student-csc173-repository/">View Formly Presentation — GitHub Pages</a></p>
+<p><a href="https://kris2103.github.io/student-csc173-repository/readme/">View Formly README — GitHub Pages</a></p>
+</main>
+</body>
+</html>
